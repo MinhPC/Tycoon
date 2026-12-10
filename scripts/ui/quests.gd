@@ -14,68 +14,103 @@ func _ready() -> void:
 	_rebuild()
 
 
+## Việc đã xong chờ nhận thưởng lên đầu trang; việc đã nhận xuống cuối nhóm của nó.
 func _rebuild() -> void:
 	UIKit.clear(_list)
-	var scope := ""
+	var cards := _quest_cards() + _achievement_cards() + _collection_cards()
+	var ready_cards := cards.filter(_is_ready)
+	if not ready_cards.is_empty():
+		UIKit.label(_list, tr("QUESTS_READY") % ready_cards.size(), 46, true)
+		for card: Dictionary in ready_cards:
+			_add_card(card)
+	var sections := {}
+	for card: Dictionary in cards:
+		if _is_ready(card):
+			continue
+		if not sections.has(card["section"]):
+			sections[card["section"]] = []
+		sections[card["section"]].append(card)
+	for section: String in sections:
+		UIKit.label(_list, tr(section), 46, true)
+		for claimed: bool in [false, true]:
+			for card: Dictionary in sections[section]:
+				if card["claimed"] == claimed:
+					_add_card(card)
+
+
+func _is_ready(card: Dictionary) -> bool:
+	return not card["claimed"] and card["progress"] >= card["target"]
+
+
+## Thẻ: {"section", "title", "info", "progress", "target", "claimed", "claim"}.
+func _card(section: String, title: String, info: String, progress: int, target: int,
+		claimed: bool, claim: Callable) -> Dictionary:
+	return {"section": section, "title": title, "info": info, "progress": progress,
+			"target": target, "claimed": claimed, "claim": claim}
+
+
+func _quest_cards() -> Array:
+	var cards: Array = []
 	for item in QuestSystem.list(GameState.data, Economy.quest_config):
-		if item["scope"] != scope:
-			scope = item["scope"]
-			UIKit.label(_list, tr("QUESTS_" + scope.to_upper()), 46, true)
-		_add_quest(item)
-	UIKit.label(_list, tr("ACHIEVEMENTS"), 46, true)
+		var quest: Dictionary = item["quest"]
+		var target := int(quest["target"])
+		var info := "%s / %s · %s" % [_amount(quest["stat"], item["progress"]),
+				_amount(quest["stat"], target), tr("QUEST_REWARD") % [
+				MoneyFormat.short(int(quest["money"])), int(quest["gems"])]]
+		var scope: String = item["scope"]
+		var id: String = quest["id"]
+		cards.append(_card("QUESTS_" + scope.to_upper(), describe(quest), info, item["progress"],
+				target, item["claimed"],
+				func() -> void: _celebrate(Economy.claim_quest(scope, id))))
+	return cards
+
+
+func _achievement_cards() -> Array:
+	var cards: Array = []
 	for item in AchievementSystem.list(GameState.data, Economy.achievement_config):
-		_add_achievement(item)
-	UIKit.label(_list, tr("COLLECTIONS"), 46, true)
+		var reward: Dictionary = item["reward"]
+		var target := int(reward["target"])
+		var title := "%s (%d/%d)" % [tr("ACH_" + str(item["id"]).to_upper())
+				% _amount(item["stat"], target), item["tier"], item["tiers"]]
+		var info := "%s / %s · %s" % [_amount(item["stat"], item["progress"]),
+				_amount(item["stat"], target), tr("QUEST_REWARD") % [
+				MoneyFormat.short(int(reward["money"])), int(reward["gems"])]]
+		var id: String = item["id"]
+		cards.append(_card("ACHIEVEMENTS", title, info, item["progress"], target, item["done"],
+				func() -> void: _celebrate(Economy.claim_achievement(id))))
+	return cards
+
+
+func _collection_cards() -> Array:
+	var cards: Array = []
 	var brands := AchievementSystem.collections(GameState.data, Economy.models,
 			Economy.achievement_config)
 	for brand: String in brands:
-		_add_collection(brand, brands[brand])
+		var item: Dictionary = brands[brand]
+		var info := "%d / %d · %s" % [item["sold"], item["total"],
+				tr("SHOP_FREE_GEMS") % item["gems"]]
+		cards.append(_card("COLLECTIONS", tr("COLLECTION_BRAND") % brand, info, item["sold"],
+				item["total"], item["claimed"],
+				func() -> void: _celebrate(Economy.claim_collection(brand))))
+	return cards
 
 
-func _add_achievement(item: Dictionary) -> void:
-	var reward: Dictionary = item["reward"]
-	var target := int(reward["target"])
-	var title := "%s (%d/%d)" % [tr("ACH_" + str(item["id"]).to_upper())
-			% _amount(item["stat"], target), item["tier"], item["tiers"]]
-	var info := "%s / %s · %s" % [_amount(item["stat"], item["progress"]),
-			_amount(item["stat"], target), tr("QUEST_REWARD") % [
-			MoneyFormat.short(int(reward["money"])), int(reward["gems"])]]
-	_add_card(title, info, item["progress"], target, item["done"],
-			func() -> void: _celebrate(Economy.claim_achievement(item["id"])))
-
-
-func _add_collection(brand: String, item: Dictionary) -> void:
-	var info := "%d / %d · %s" % [item["sold"], item["total"], tr("SHOP_FREE_GEMS") % item["gems"]]
-	_add_card(tr("COLLECTION_BRAND") % brand, info, item["sold"], item["total"], item["claimed"],
-			func() -> void: _celebrate(Economy.claim_collection(brand)))
-
-
-func _add_card(title: String, info: String, progress: int, target: int, claimed: bool,
-		on_claim: Callable) -> void:
+func _add_card(card: Dictionary) -> void:
 	var column := UIKit.vbox(UIKit.card(_list))
-	UIKit.label(column, title, 38)
+	UIKit.label(column, card["title"], 38)
 	var bar := ProgressBar.new()
-	bar.max_value = target
-	bar.value = progress
+	bar.max_value = card["target"]
+	bar.value = card["progress"]
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 30)
 	column.add_child(bar)
-	UIKit.label(column, info, 30)
+	UIKit.label(column, card["info"], 30)
+	var claimed: bool = card["claimed"]
 	var button := UIKit.button(column, tr("QUEST_CLAIMED" if claimed else "QUEST_CLAIM"),
-			on_claim, 90)
-	button.disabled = claimed or progress < target
+			card["claim"], 90)
+	button.disabled = not _is_ready(card)
 	if not button.disabled:
 		UIKit.pulse(button)
-
-
-func _add_quest(item: Dictionary) -> void:
-	var quest: Dictionary = item["quest"]
-	var target := int(quest["target"])
-	var info := "%s / %s · %s" % [_amount(quest["stat"], item["progress"]),
-			_amount(quest["stat"], target), tr("QUEST_REWARD") % [
-			MoneyFormat.short(int(quest["money"])), int(quest["gems"])]]
-	_add_card(describe(quest), info, item["progress"], target, item["claimed"],
-			func() -> void: _celebrate(Economy.claim_quest(item["scope"], quest["id"])))
 
 
 func describe(quest: Dictionary) -> String:

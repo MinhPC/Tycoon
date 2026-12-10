@@ -90,6 +90,7 @@ LEVEL_NEW_ZONE,Khu mới: %s
 MAIN_QUESTS,"NHIỆM
 VỤ"
 QUESTS_TITLE,Nhiệm vụ
+QUESTS_READY,Chờ nhận thưởng (%d)
 QUESTS_DAILY,Hôm nay
 QUESTS_WEEKLY,Tuần này
 QUEST_BOUGHT,Mua %s xe
