@@ -1,0 +1,16 @@
+{
+	"condition_weights": {"engine": 0.4, "body": 0.25, "interior": 0.15, "tires": 0.1, "paint": 0.1},
+	"market": {
+		"base_ratio": 0.35,
+		"condition_ratio": 0.65,
+		"age_rate": 0.03,
+		"age_min": 0.5,
+		"km_divisor": 500000,
+		"km_min": 0.6
+	},
+	"repair": {"cost_ratio": 0.5},
+	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.35},
+	"start": {"money": 300000000, "gems": 20, "garage_slots": 2, "showroom_slots": 2},
+	"free_reward": {"money": 10000000, "gems": 5},
+	"autosave_seconds": 30
+}

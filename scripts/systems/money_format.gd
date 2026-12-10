@@ -1,0 +1,21 @@
+class_name MoneyFormat
+## Hiển thị tiền rút gọn kiểu Việt Nam: 500k / 1,2 tr / 350 tr / 1,5 tỷ.
+
+const UNITS: Array = [[1_000_000_000, " tỷ"], [1_000_000, " tr"], [1_000, "k"]]
+
+
+static func short(value: int) -> String:
+	var sign_text := "-" if value < 0 else ""
+	var amount := absi(value)
+	for unit: Array in UNITS:
+		var size: int = unit[0]
+		if amount >= size:
+			# Làm tròn xuống để không bao giờ hiện nhiều tiền hơn thực có.
+			@warning_ignore("integer_division")
+			var tenths: int = amount * 10 / size
+			@warning_ignore("integer_division")
+			var whole: int = tenths / 10
+			var decimal := tenths % 10
+			var number := str(whole) if decimal == 0 else "%d,%d" % [whole, decimal]
+			return sign_text + number + str(unit[1])
+	return "%s%d đ" % [sign_text, amount]

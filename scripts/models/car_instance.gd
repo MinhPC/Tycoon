@@ -1,0 +1,49 @@
+class_name CarInstance
+## Một chiếc xe cụ thể, được lưu vào save.
+
+enum State { IN_MARKET, IN_GARAGE, IN_SHOWROOM, SOLD }
+
+var uid: String = ""
+var model_id: String = ""
+var year: int = 2020
+var km: int = 0
+var engine: float = 1.0
+var body: float = 1.0
+var interior: float = 1.0
+var tires: float = 1.0
+var paint: float = 1.0
+var mods: Array[String] = []
+var purchase_price: int = 0
+var repair_spent: int = 0
+var state: int = State.IN_MARKET
+var hidden_defect: String = ""
+var defect_revealed: bool = false
+
+
+func to_dict() -> Dictionary:
+	return {
+		"uid": uid, "model_id": model_id, "year": year, "km": km,
+		"engine": engine, "body": body, "interior": interior, "tires": tires, "paint": paint,
+		"mods": mods.duplicate(), "purchase_price": purchase_price, "repair_spent": repair_spent,
+		"state": state, "hidden_defect": hidden_defect, "defect_revealed": defect_revealed,
+	}
+
+
+static func from_dict(d: Dictionary) -> CarInstance:
+	var car := CarInstance.new()
+	car.uid = str(d.get("uid", ""))
+	car.model_id = str(d.get("model_id", ""))
+	car.year = int(d.get("year", 2020))
+	car.km = int(d.get("km", 0))
+	car.engine = float(d.get("engine", 1.0))
+	car.body = float(d.get("body", 1.0))
+	car.interior = float(d.get("interior", 1.0))
+	car.tires = float(d.get("tires", 1.0))
+	car.paint = float(d.get("paint", 1.0))
+	car.mods.assign(d.get("mods", []))
+	car.purchase_price = int(d.get("purchase_price", 0))
+	car.repair_spent = int(d.get("repair_spent", 0))
+	car.state = int(d.get("state", State.IN_MARKET))
+	car.hidden_defect = str(d.get("hidden_defect", ""))
+	car.defect_revealed = bool(d.get("defect_revealed", false))
+	return car
