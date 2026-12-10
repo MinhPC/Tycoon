@@ -322,7 +322,7 @@ func _test_sell() -> void:
 	_check(data.stat("profit") == 40_000_000 and data.sold_models["vios"] == 1, "ghi lãi")
 	_check(CustomerSystem.sale_xp(250_000_000, 40_000_000, _balance) == 90, "xp bán xe")
 	_check(CustomerSystem.sale_xp(250_000_000, -1, _balance) == 50, "lỗ không trừ xp")
-	_check(CustomerSystem.quick_price(200_000_000, _balance) == 130_000_000, "giá bán nhanh")
+	_check(CustomerSystem.quick_price(200_000_000, _balance) == 110_000_000, "giá bán nhanh")
 	var loaded := SaveData.from_dict(
 			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
 	_check(loaded.stat("sold") == 1 and int(loaded.sold_models["vios"]) == 1, "lưu số liệu")

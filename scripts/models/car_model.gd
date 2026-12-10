@@ -8,6 +8,8 @@ var brand: String
 var tier: int
 var base_price: int
 var unlock_level: int
+## "hatch" | "sedan" | "suv" | "pickup", quyết định hình vẽ.
+var body_type: String
 var sprite_path: String
 var colors: Array[Color] = []
 

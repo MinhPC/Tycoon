@@ -50,6 +50,8 @@ func _run() -> void:
 	await _shot("07_ban_xe", 0.5)
 	await _popup("shop", "08_cua_hang")
 	await _popup("settings", "09_cai_dat")
+	var exported := SaveManager.export_text()
+	_expect(SaveManager.import_text(exported), "xuất rồi nhập lại save")
 	await _popup("slot_shop", "10_mo_slot")
 	Economy.add_xp(Economy.xp_to_next())
 	await _shot("11_len_cap")
@@ -57,8 +59,13 @@ func _run() -> void:
 	await _shot("12_salon_cap_2")
 	GameState.data.add_stat("sold", 30)
 	await _popup("quests", "13_nhiem_vu")
-	GameState.data.last_exit_unix = Economy.now_unix() - 7200
+	SaveManager.away_since = Economy.now_unix() - 7200
+	# Nhiệm vụ đổi ngày sẽ lưu game, không được làm mất phần offline.
+	GameState.data.quests = {}
+	Economy.refresh_quests()
+	var money := GameState.data.money
 	EventBus.app_resumed.emit()
+	_expect(GameState.data.money > money, "mất thu nhập offline khi sang ngày")
 	await _shot("14_offline")
 	UIManager.close_top()
 
@@ -70,10 +77,15 @@ func _run() -> void:
 	Economy.buy_car(GameState.data.market[0].uid)
 	var last: CarInstance = GameState.data.cars.back()
 	Economy.list_car(last.uid)
-	GameState.data.last_exit_unix = Economy.now_unix() - 7200
+	SaveManager.away_since = Economy.now_unix() - 7200
 	EventBus.app_resumed.emit()
 	await _shot("16_offline_co_ban")
 	UIManager.close_top()
+
+
+func _expect(ok: bool, name: String) -> void:
+	if not ok:
+		push_error("Smoke: " + name)
 
 
 func _popup(scene: String, shot: String, setup: Callable = Callable()) -> void:

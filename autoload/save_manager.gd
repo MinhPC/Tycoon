@@ -5,6 +5,8 @@ const DEFAULT_SAVE_PATH := "user://save.json"
 
 ## Đổi bằng `-- --save-path=...` khi chạy thử, để không đè save thật.
 var save_path := DEFAULT_SAVE_PATH
+## Mốc rời game chờ tính thu nhập offline. Giữ riêng vì mỗi lần lưu đều ghi đè last_exit_unix.
+var away_since: int = 0
 
 ## Tắt khi save thuộc phiên bản game mới hơn, tránh ghi đè mất dữ liệu.
 var _can_save := true
@@ -25,6 +27,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			away_since = GameState.data.last_exit_unix
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		EventBus.app_resumed.emit()
 
@@ -35,6 +39,7 @@ func load_game() -> void:
 	match result["status"]:
 		SaveStore.Status.OK:
 			GameState.replace(SaveData.from_dict(result["data"], Economy.balance))
+			away_since = GameState.data.last_exit_unix
 			return
 		SaveStore.Status.CORRUPT:
 			push_warning("Save bị hỏng, giữ lại bản .corrupt và tạo game mới.")
@@ -56,5 +61,23 @@ func save_game() -> void:
 func delete_save() -> void:
 	SaveStore.delete(save_path)
 	_can_save = true
+	away_since = 0
 	GameState.replace(SaveData.new_game(Economy.balance))
 	save_game()
+
+
+func export_text() -> String:
+	return JSON.stringify(GameState.data.to_dict())
+
+
+## Thay toàn bộ tiến trình bằng save dán vào. Trả về false nếu không hợp lệ.
+func import_text(text: String) -> bool:
+	var data := SaveData.parse_import(text, Economy.balance, Economy.models)
+	if data == null:
+		return false
+	# Không tính thời gian vắng mặt cho save nhập vào.
+	away_since = 0
+	_can_save = true
+	GameState.replace(data)
+	save_game()
+	return true

@@ -70,6 +70,7 @@ func _on_buy(uid: String) -> void:
 	var result := Economy.buy_car(uid)
 	_report(result)
 	if result == MarketSystem.Result.OK:
+		AudioManager.play("buy")
 		AudioManager.vibrate()
 		var message := tr("MSG_BOUGHT")
 		if not car.hidden_defect.is_empty():

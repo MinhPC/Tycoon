@@ -134,3 +134,10 @@ ACH_REPAIRS,Sửa %s hạng mục
 ACH_PROFIT,Tổng lãi %s
 ACH_LEVEL,Salon cấp %s
 COLLECTION_BRAND,Bán đủ các mẫu %s
+SETTINGS_EXPORT,Sao chép save
+SETTINGS_EXPORTED,Đã sao chép save vào bộ nhớ tạm
+SETTINGS_IMPORT,Dán save
+SETTINGS_IMPORT_CONFIRM,Bấm lần nữa để ghi đè
+SETTINGS_IMPORTED,Đã nhập save
+SETTINGS_IMPORT_BAD,Save trong bộ nhớ tạm không hợp lệ
+CAR_GONE,Xe này đã bán rồi

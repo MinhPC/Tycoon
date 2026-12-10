@@ -341,8 +341,9 @@ func claimable_quests() -> int:
 
 ## Tính phần vắng mặt và cộng tiền ngay. Trả về {} nếu không có gì để báo.
 func collect_offline() -> Dictionary:
-	var report := OfflineCalc.compute(GameState.data.last_exit_unix, now_unix(),
+	var report := OfflineCalc.compute(SaveManager.away_since, now_unix(),
 			GameState.data.level, balance)
+	SaveManager.away_since = 0
 	var repairs := finish_due_repairs()
 	if report.is_empty():
 		return {}

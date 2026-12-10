@@ -9,7 +9,7 @@ func _ready() -> void:
 	content.custom_minimum_size = Vector2(980, 0)
 	_list = UIKit.scroll_list(body, get_viewport_rect().size.y, 0.65)
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
-	EventBus.quests_changed.connect(_rebuild.call_deferred)
+	EventBus.quests_changed.connect(_rebuild, CONNECT_DEFERRED)
 	Economy.refresh_quests()
 	_rebuild()
 

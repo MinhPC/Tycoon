@@ -16,9 +16,10 @@ func _ready() -> void:
 
 func _rebuild() -> void:
 	var car := RepairSystem.find_car(GameState.data, uid)
-	if car == null:
-		return
 	UIKit.clear(_column)
+	if car == null:
+		UIKit.label(_column, tr("CAR_GONE"), 40, true)
+		return
 	var model := Economy.model_of(car)
 	UIKit.label(_column, "%s · %d" % [model.full_name(), car.year], 54, true)
 	UIKit.label(_column, tr("CAR_INFO") % [car.year, MoneyFormat.grouped(car.km)], 30, true)
