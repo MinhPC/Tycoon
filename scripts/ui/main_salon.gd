@@ -34,6 +34,9 @@ const AREAS: Array = [
 	["AREA_ROAD", Rect2(0.0, 0.815, 1.0, 0.07)],
 ]
 
+## Thời gian chiếu tiền bay và pháo giấy khi bán xe (mili giây).
+const SALE_EFFECT_MSEC := 1800
+
 ## khoá dịch -> Label tiêu đề khu.
 var _titles: Dictionary = {}
 var _garage_grid: GridContainer
@@ -51,6 +54,9 @@ var _arrow: GuideArrow
 var _inbox: Button
 var _loan: Button
 var _level_popup: Control
+## Cấp đang chờ mở bảng chúc mừng, 0 là không có.
+var _pending_level := 0
+var _sale_effect_until := 0
 var _was_won := false
 
 
@@ -276,7 +282,8 @@ func _refresh() -> void:
 	var pending := AutomationSystem.pending_count(data)
 	if not Economy.upgrade_proposal().is_empty():
 		pending += 1
-	_inbox.visible = pending > 0
+	# Chưa có quản lý thì giá khách trả đã thấy ở Sàn xe, khỏi thêm nút che bãi đỗ.
+	_inbox.visible = data.manager and pending > 0
 	_inbox.text = tr("MAIN_INBOX") % pending
 	_refresh_guide()
 
@@ -325,12 +332,25 @@ func _add_locked_slot(grid: GridContainer, kind: String, slot_size: Vector2) -> 
 
 
 func _on_level_up(level: int) -> void:
+	var waiting := _pending_level > 0
+	_pending_level = level
+	_refresh()
+	if not waiting:
+		# Hoãn tới cuối khung hình để biết lượt này có bán xe hay không.
+		_open_level_popup.call_deferred()
+
+
+func _open_level_popup() -> void:
+	var wait := _sale_effect_until - Time.get_ticks_msec()
+	if wait > 0:
+		await get_tree().create_timer(wait / 1000.0).timeout
+	var level := _pending_level
+	_pending_level = 0
 	AudioManager.play("level")
 	# Lên nhiều cấp một lúc thì chỉ giữ bảng của cấp mới nhất.
 	if is_instance_valid(_level_popup):
 		UIManager.close(_level_popup)
 	_level_popup = UIManager.open(LEVEL_SCENE, func(popup: Control) -> void: popup.level = level)
-	_refresh()
 
 func _on_repair_done(uid: String, part: String) -> void:
 	var car := RepairSystem.find_car(GameState.data, uid)
@@ -344,6 +364,7 @@ func _on_repair_done(uid: String, part: String) -> void:
 
 
 func _on_car_sold(_uid: String, price: int) -> void:
+	_sale_effect_until = Time.get_ticks_msec() + SALE_EFFECT_MSEC
 	AudioManager.play("cash")
 	AudioManager.vibrate(60)
 	UIManager.float_money(price)

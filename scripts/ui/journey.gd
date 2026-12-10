@@ -27,9 +27,8 @@ func _rebuild() -> void:
 		_add_victory()
 	_add_garage(stage)
 	_add_manager(stage)
-	if data.manager:
-		_add_expansion()
-		_add_factory()
+	_add_expansion()
+	_add_factory()
 
 
 ## Thẻ một chặng, trả về cột để thêm nội dung.
@@ -84,6 +83,8 @@ func _add_manager(stage: int) -> void:
 func _add_expansion() -> void:
 	var data := GameState.data
 	var column := _stage_card(4, BusinessSystem.stage(data))
+	if not data.manager:
+		_need(column, false, tr("NEED_MANAGER"))
 	for entry: Dictionary in Economy.balance["branches"]:
 		var id: String = entry["id"]
 		var key := "BRANCH_" + id.to_upper()
@@ -92,12 +93,12 @@ func _add_expansion() -> void:
 		var button := UIKit.button(column, tr("JOURNEY_OWNED") if id in data.branches
 				else tr("JOURNEY_BUY") % MoneyFormat.short(int(entry["cost"])),
 				func() -> void: _do(Economy.open_branch(id)), 90)
-		button.disabled = id in data.branches
+		button.disabled = not data.manager or id in data.branches
 	_text(column, tr("DEALER_INFO"), 34)
 	var dealer := UIKit.button(column, tr("JOURNEY_OWNED") if data.dealer
 			else tr("JOURNEY_OPEN_DEALER") % MoneyFormat.short(int(Economy.balance["dealer"]["cost"])),
 			func() -> void: _open_dealer(), 90)
-	dealer.disabled = data.dealer
+	dealer.disabled = not data.manager or data.dealer
 
 
 ## Mở đại lý xong thì vào thẳng màn nhập hàng.

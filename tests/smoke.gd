@@ -62,6 +62,8 @@ func _run() -> void:
 	await _shot("06_salon_co_khach")
 	Economy.sell_to_customer(first.uid)
 	await _shot("07_ban_xe", 0.5)
+	await _shot("07b_sau_ban", 2.0)
+	UIManager.close_top()
 	await _popup("shop", "08_cua_hang")
 	await _popup("settings", "09_cai_dat")
 	var exported := SaveManager.export_text()
