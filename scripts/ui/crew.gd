@@ -71,6 +71,9 @@ func _update_office(delta: float) -> void:
 func _update_garage(delta: float) -> void:
 	var wanted := clampi(MECHANICS + StaffSystem.level(GameState.data, "mechanic"),
 			MECHANICS, MAX_MECHANICS)
+	# Chưa mở gara thì chưa có thợ.
+	if not ProgressionSystem.has_garage(GameState.data):
+		wanted = 0
 	while _mechanics.size() < wanted:
 		_mechanics.append(_new_mechanic(_mechanics.size()))
 	while _mechanics.size() > wanted:

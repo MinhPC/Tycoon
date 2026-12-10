@@ -3,7 +3,9 @@ extends MarginContainer
 
 const SHOP_SCENE := preload("res://scenes/shop.tscn")
 const SETTINGS_SCENE := preload("res://scenes/settings.tscn")
+const JOURNEY_SCENE := preload("res://scenes/journey.tscn")
 
+var _badge: Button
 var _level_label: Label
 var _progress_label: Label
 var _money_label: MoneyLabel
@@ -16,22 +18,30 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 
-	_add_vip(row)
+	_add_badge(row)
 	_add_level(row)
 	_money_label = MoneyLabel.new()
+	# Tiền không có nút "+": chỉ kiếm được từ kinh doanh.
 	_add_currency(row, HudIcon.Kind.CASH, _money_label, 1.4)
 	_gems_label = Label.new()
-	_add_currency(row, HudIcon.Kind.GEM, _gems_label, 1.0)
+	_add_shop_button(_add_currency(row, HudIcon.Kind.GEM, _gems_label, 1.0))
 	_add_settings(row)
 
 	EventBus.money_changed.connect(func(value: int) -> void: _money_label.set_value(value))
 	EventBus.gems_changed.connect(func(value: int) -> void: _gems_label.text = str(value))
 	EventBus.xp_changed.connect(_on_xp_changed)
 	EventBus.state_loaded.connect(_refresh)
+	EventBus.business_changed.connect(_refresh_badge)
+	EventBus.cars_changed.connect(_refresh_badge)
 	_refresh()
 
 
+func _refresh_badge() -> void:
+	_badge.text = tr("STAGE_%d" % BusinessSystem.stage(GameState.data))
+
+
 func _refresh() -> void:
+	_refresh_badge()
 	_money_label.set_value(GameState.data.money, false)
 	_gems_label.text = str(GameState.data.gems)
 	_on_xp_changed(GameState.data.level, GameState.data.xp, Economy.xp_to_next())
@@ -71,11 +81,13 @@ func _hud_label(label: Label) -> Label:
 	return label
 
 
-func _add_vip(row: HBoxContainer) -> void:
-	var box := _pill(row)
-	var label := _hud_label(Label.new())
-	label.text = tr("HUD_VIP")
-	box.add_child(label)
+## Danh xưng hiện tại; bấm để xem lộ trình.
+func _add_badge(row: HBoxContainer) -> void:
+	_badge = Button.new()
+	_badge.custom_minimum_size = Vector2(0, 96)
+	_badge.add_theme_font_size_override("font_size", 28)
+	_badge.pressed.connect(func() -> void: UIManager.open(JOURNEY_SCENE))
+	row.add_child(_badge)
 
 
 func _add_level(row: HBoxContainer) -> void:
@@ -88,7 +100,8 @@ func _add_level(row: HBoxContainer) -> void:
 	box.add_child(_progress_label)
 
 
-func _add_currency(row: HBoxContainer, kind: HudIcon.Kind, label: Label, stretch: float) -> void:
+func _add_currency(row: HBoxContainer, kind: HudIcon.Kind, label: Label,
+		stretch: float) -> HBoxContainer:
 	var box := _pill(row)
 	var panel: Control = box.get_parent()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -98,6 +111,10 @@ func _add_currency(row: HBoxContainer, kind: HudIcon.Kind, label: Label, stretch
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(label)
+	return box
+
+
+func _add_shop_button(box: HBoxContainer) -> void:
 	var plus := Button.new()
 	plus.text = "+"
 	plus.custom_minimum_size = Vector2(70, 70)

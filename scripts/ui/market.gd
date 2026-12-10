@@ -72,7 +72,7 @@ func _on_buy(uid: String) -> void:
 	if result == MarketSystem.Result.OK:
 		AudioManager.play("buy")
 		AudioManager.vibrate()
-		var message := tr("MSG_BOUGHT")
+		var message := tr("MSG_BOUGHT" if Economy.has_garage() else "MSG_BOUGHT_STREET")
 		if not car.hidden_defect.is_empty():
 			message += "\n" + tr("CAR_DEFECT") % tr("DEFECT_" + car.hidden_defect.to_upper())
 		UIManager.toast(message)
@@ -82,7 +82,7 @@ func _report(result: MarketSystem.Result) -> void:
 	if result == MarketSystem.Result.NO_MONEY:
 		UIManager.toast(tr("MSG_NO_MONEY"))
 	elif result == MarketSystem.Result.NO_SLOT:
-		UIManager.toast(tr("MSG_NO_SLOT"))
+		UIManager.toast(tr("MSG_NO_SLOT" if Economy.has_garage() else "MSG_NO_SPOT"))
 
 
 func _on_refresh_pressed() -> void:

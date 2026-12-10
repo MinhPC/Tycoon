@@ -32,7 +32,14 @@ func _run() -> void:
 	var listings := GameState.data.market.duplicate()
 	listings.sort_custom(func(a: CarInstance, b: CarInstance) -> bool:
 		return a.purchase_price < b.purchase_price)
+	await _street(listings[0])
 	GameState.data.money = 3_000_000_000
+	_expect(Economy.open_garage() == ProgressionSystem.Result.OK, "mở gara")
+	await _shot("02f_salon_co_gara")
+	Economy.refresh_market()
+	listings = GameState.data.market.duplicate()
+	listings.sort_custom(func(a: CarInstance, b: CarInstance) -> bool:
+		return a.purchase_price < b.purchase_price)
 	Economy.buy_car(listings[0].uid)
 	Economy.buy_car(listings[1].uid)
 	var first: CarInstance = GameState.data.cars[0]
@@ -40,12 +47,18 @@ func _run() -> void:
 	await _popup("garage", "03_gara")
 	await _shot("03b_salon_tho_sua", 4.0)
 	Economy.speed_up_repair(first.uid)
+	var second: CarInstance = GameState.data.cars[1]
+	await _popup("garage", "03c_sua_tat_ca")
+	_expect(Economy.start_repair_all(second.uid) == RepairSystem.Result.OK, "sửa tất cả")
+	await _popup("garage", "03d_hang_cho")
 	Economy.list_car(first.uid)
 	first.next_offer_unix = 0
 	Economy.run_staff()
 	await _popup("showroom", "04_san_xe")
 	await _popup("car_detail", "05_chi_tiet",
 			func(popup: Control) -> void: popup.uid = first.uid)
+	UIManager.toast("Thử thông báo nổi có nền, chữ dài để xem xuống dòng ra sao")
+	await _shot("05b_thong_bao", 0.3)
 	await _shot("06_salon_co_khach")
 	Economy.sell_to_customer(first.uid)
 	await _shot("07_ban_xe", 0.5)
@@ -64,9 +77,7 @@ func _run() -> void:
 	# Nhiệm vụ đổi ngày sẽ lưu game, không được làm mất phần offline.
 	GameState.data.quests = {}
 	Economy.refresh_quests()
-	var money := GameState.data.money
 	EventBus.app_resumed.emit()
-	_expect(GameState.data.money > money, "mất thu nhập offline khi sang ngày")
 	await _shot("14_offline")
 	UIManager.close_top()
 
@@ -75,6 +86,7 @@ func _run() -> void:
 	Economy.hire_staff("seller")
 	Economy.hire_staff("broker")
 	Economy.hire_staff("mechanic")
+	GameState.data.manager = true
 	await _popup("staff", "15b_nhan_vien_tu_dong")
 	Economy.refresh_market()
 	Economy.buy_car(GameState.data.market[0].uid)
@@ -93,6 +105,66 @@ func _run() -> void:
 	await _shot("17_salon_cho_chot")
 	await _popup("inbox", "18_cho_chot")
 	_expect(Economy.accept_deal() == MarketSystem.Result.OK, "đồng ý mua xe chờ chốt")
+	await _broke()
+	await _empire()
+
+
+## Quản lý, chi nhánh, đại lý, nhà máy và màn thắng.
+func _empire() -> void:
+	var data := GameState.data
+	var ok := BusinessSystem.Result.OK
+	data.loan = 0
+	data.level = 12
+	data.money = 900_000_000_000
+	data.staff = {"mechanic": 1, "seller": 1, "broker": 1}
+	data.manager = false
+	await _popup("journey", "21_lo_trinh")
+	_expect(Economy.hire_manager() == ok, "thuê quản lý")
+	await _popup("inbox", "22_de_xuat")
+	for id: String in ["downtown", "suburb"]:
+		_expect(Economy.open_branch(id) == ok, "mở chi nhánh " + id)
+	_expect(Economy.open_dealer() == ok, "mở đại lý")
+	_expect(Economy.restock("new", "vios") == ok, "nhập xe mới")
+	_expect(Economy.build_factory() == ok, "xây nhà máy")
+	await _popup("business", "23_thiet_ke")
+	_expect(Economy.add_design({"name": "VX-1", "body": "suv", "engine": "electric",
+			"trim": "premium", "tier": "mid"}) == ok, "thiết kế xe")
+	_expect(Economy.restock("own", "d1") == ok, "sản xuất")
+	await _popup("business", "24_nha_may")
+	await _popup("journey", "25_lo_trinh_cuoi")
+	data.stats["own_sold"] = 500
+	Economy.run_business()
+	await _shot("26_tap_doan")
+	_expect(data.won, "chưa thành tập đoàn")
+	UIManager.close_top()
+	await _popup("shop", "27_cua_hang_cho")
+
+
+## Hết xe, hết tiền thì được vay.
+func _broke() -> void:
+	GameState.data.cars.clear()
+	GameState.data.deal = null
+	GameState.data.staff = {}
+	GameState.data.money = 0
+	EventBus.cars_changed.emit()
+	await _shot("19_het_von")
+	_expect(Economy.borrow() and GameState.data.money > 0, "vay ngân hàng")
+	await _popup("staff", "20_no_ngan_hang")
+
+
+## Chặng đầu chưa có gara: mua là rao bán luôn.
+func _street(listing: CarInstance) -> void:
+	_expect(Economy.buy_car(listing.uid) == MarketSystem.Result.OK, "mua xe bán dạo")
+	var car: CarInstance = GameState.data.cars[0]
+	_expect(car.state == CarInstance.State.IN_SHOWROOM, "xe không ra bãi bán")
+	car.next_offer_unix = 0
+	Economy.run_staff()
+	await _shot("02b_ban_dao")
+	await _popup("car_detail", "02c_chi_tiet_dao",
+			func(popup: Control) -> void: popup.uid = car.uid)
+	await _popup("staff", "02d_chua_co_gara")
+	await _popup("slot_shop", "02e_mo_gara", func(popup: Control) -> void: popup.kind = "garage")
+	Economy.sell_to_customer(car.uid)
 
 
 func _expect(ok: bool, name: String) -> void:

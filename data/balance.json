@@ -11,8 +11,8 @@
 	"listing": {
 		"count_min": 3,
 		"count_max": 6,
-		"price_min": 0.55,
-		"price_max": 0.85,
+		"price_min": 0.75,
+		"price_max": 0.98,
 		"age_min": 1,
 		"age_max": 12,
 		"km_per_year_min": 8000,
@@ -21,32 +21,32 @@
 		"part_max": 0.9,
 		"refresh_seconds": 600,
 		"inspect_fee_ratio": 0.005,
-		"defect_chance": 0.2
+		"defect_chance": 0.25
 	},
 	"defects": [
-		{"id": "gearbox", "part": "engine", "penalty": 0.25},
-		{"id": "crash", "part": "body", "penalty": 0.3},
-		{"id": "flood", "part": "interior", "penalty": 0.35}
+		{"id": "gearbox", "part": "engine", "penalty": 0.45},
+		{"id": "crash", "part": "body", "penalty": 0.55},
+		{"id": "flood", "part": "interior", "penalty": 0.6}
 	],
 	"repair": {
-		"cost_ratio": 0.5,
-		"speed_per_second": 500000,
+		"cost_ratio": 0.7,
+		"speed_per_second": 120000,
 		"min_seconds": 5,
 		"seconds_per_gem": 600
 	},
 	"customer": {
-		"interval_seconds": 30,
-		"min_interval_seconds": 10,
+		"interval_seconds": 60,
+		"min_interval_seconds": 25,
 		"interval_cut_per_sale": 0.01,
-		"offer_min": 0.85,
-		"offer_max": 1.15,
+		"offer_min": 0.82,
+		"offer_max": 1.12,
 		"quick_sell_ratio": 0.55
 	},
 	"xp": {"price_per_point": 5000000, "profit_per_point": 1000000, "per_repair": 5},
-	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.15, "gems_per_level": 2},
+	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.22, "gems_per_level": 2},
 	"slots": {
-		"garage": {"max": 6, "base_cost": 150000000, "growth": 1.6, "first_level": 2, "level_step": 3, "gem_cost": 30},
-		"showroom": {"max": 8, "base_cost": 200000000, "growth": 1.6, "first_level": 2, "level_step": 2, "gem_cost": 30}
+		"garage": {"max": 6, "base_cost": 150000000, "growth": 2.2, "first_level": 2, "level_step": 3, "gem_cost": 30},
+		"showroom": {"max": 8, "base_cost": 200000000, "growth": 2.2, "first_level": 2, "level_step": 2, "gem_cost": 30}
 	},
 	"zones": [
 		{"level": 1, "name": "ZONE_YARD", "color": "#e9dcb4"},
@@ -54,9 +54,31 @@
 		{"level": 10, "name": "ZONE_FLOORS", "color": "#d6ecf7"},
 		{"level": 20, "name": "ZONE_LUXURY", "color": "#ecdcf7"}
 	],
-	"start": {"money": 300000000, "gems": 20, "garage_slots": 2, "showroom_slots": 2},
-	"free_reward": {"money": 10000000, "gems": 5},
-	"offline": {"max_seconds": 28800, "min_seconds": 60, "income_per_minute_per_level": 50000},
+	"start": {"money": 300000000, "gems": 20, "garage_slots": 0, "showroom_slots": 2},
+	"garage": {"open_cost": 700000000, "open_slots": 2},
+	"free_reward": {"gems": 5, "cooldown_seconds": 14400},
+	"manager": {"cost": 3000000000, "level": 10, "staff_types": 3, "salary": 30000000,
+		"upgrade_money_ratio": 3, "snooze_seconds": 3600},
+	"branches": [
+		{"id": "downtown", "cost": 8000000000, "per_hour": 1000000000, "bodies": ["hatch", "sedan"]},
+		{"id": "suburb", "cost": 20000000000, "per_hour": 2500000000, "bodies": ["suv", "mpv"]},
+		{"id": "province", "cost": 45000000000, "per_hour": 5000000000, "bodies": ["pickup"]}
+	],
+	"branch_speed_bonus": 0.5,
+	"dealer": {"cost": 15000000000, "wholesale": 1.15, "retail": 1.21, "sale_seconds": 90,
+		"batch": 10, "max_stock": 50, "max_lines": 3},
+	"factory": {"cost": 150000000000, "branches_needed": 2, "design_cost": 20000000000, "max_designs": 3,
+		"batch": 10, "max_stock": 50, "goal": 500, "trend_bonus": 1.0,
+		"bodies": {"hatch": 150000000, "sedan": 200000000, "suv": 280000000, "pickup": 300000000},
+		"engines": {"petrol": 0, "hybrid": 80000000, "electric": 150000000},
+		"trims": {"standard": 0, "premium": 100000000},
+		"tiers": {
+			"low": {"markup": 1.15, "sale_seconds": 25},
+			"mid": {"markup": 1.3, "sale_seconds": 45},
+			"high": {"markup": 1.6, "sale_seconds": 120}
+		}},
+	"loan": {"amount": 150000000, "min_money": 80000000, "interest": 0.1, "repay_ratio": 0.2},
+	"offline": {"max_seconds": 28800, "min_seconds": 60},
 	"costs": {"period_seconds": 600, "rent_per_slot_hour": 1000000, "reserve_periods": 3},
 	"auto": {
 		"offline_step_seconds": 10,

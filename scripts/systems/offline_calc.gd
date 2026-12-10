@@ -1,15 +1,11 @@
 class_name OfflineCalc
-## Thời gian vắng mặt và thu nhập thụ động (tiền gửi xe, rửa xe dạo).
+## Thời gian vắng mặt. Tiền chỉ đến từ việc kinh doanh chạy trong thời gian đó.
 
 
-## {"seconds": int, "income": int}; rỗng nếu vắng chưa đủ lâu hoặc đồng hồ vặn lùi.
-static func compute(last_exit: int, now: int, level: int, balance: Dictionary) -> Dictionary:
+## Số giây được tính; 0 nếu vắng chưa đủ lâu hoặc đồng hồ vặn lùi.
+static func away_seconds(last_exit: int, now: int, balance: Dictionary) -> int:
 	var cfg: Dictionary = balance["offline"]
 	if last_exit <= 0:
-		return {}
+		return 0
 	var seconds := mini(now - last_exit, int(cfg["max_seconds"]))
-	if seconds < int(cfg["min_seconds"]):
-		return {}
-	@warning_ignore("integer_division")
-	var income := seconds / 60 * int(cfg["income_per_minute_per_level"]) * level
-	return {"seconds": seconds, "income": income}
+	return seconds if seconds >= int(cfg["min_seconds"]) else 0

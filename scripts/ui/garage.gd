@@ -55,6 +55,7 @@ func _rebuild() -> void:
 		var card := CARD_SCENE.instantiate()
 		card.setup(car, _just_done.get(car.uid, ""))
 		card.repair_requested.connect(_on_repair)
+		card.repair_all_requested.connect(_on_repair_all)
 		card.rush_requested.connect(_on_rush)
 		card.list_requested.connect(_on_list)
 		card.detail_requested.connect(_on_detail)
@@ -66,6 +67,16 @@ func _rebuild() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_list.add_child(label)
+
+
+func _on_repair_all(uid: String) -> void:
+	_just_done.erase(uid)
+	Economy.mark_washed(uid)
+	var result := Economy.start_repair_all(uid)
+	if result == RepairSystem.Result.NO_MONEY:
+		UIManager.toast(tr("MSG_NO_MONEY"))
+	elif result == RepairSystem.Result.OK:
+		_show_card.call_deferred(uid)
 
 
 func _on_repair(uid: String, part: String) -> void:

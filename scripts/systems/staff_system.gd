@@ -1,7 +1,7 @@
 class_name StaffSystem
 ## Thuê và nâng cấp nhân viên. data.staff: id -> cấp.
 
-enum Result { OK, MAXED, NO_LEVEL, NO_MONEY }
+enum Result { OK, MAXED, NO_LEVEL, NO_MONEY, NO_GARAGE }
 
 
 static func level(data: SaveData, id: String) -> int:
@@ -26,6 +26,8 @@ static func hire_cost(data: SaveData, config: Dictionary, id: String) -> int:
 
 
 static func hire(data: SaveData, config: Dictionary, id: String) -> Result:
+	if not ProgressionSystem.has_garage(data):
+		return Result.NO_GARAGE
 	var entry := definition(config, id)
 	if level(data, id) >= int(entry["max"]):
 		return Result.MAXED

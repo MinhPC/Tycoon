@@ -9,9 +9,9 @@ const PARTS: Array[String] = ["engine", "body", "interior", "tires", "paint"]
 const WORKERS: Array[String] = ["mechanic", "seller", "broker"]
 
 
-## Đang nợ lương hoặc tiền mặt bằng thì không ai tự làm việc.
+## Chưa có quản lý, hoặc đang nợ lương và mặt bằng, thì không ai tự làm việc.
 static func active(data: SaveData, id: String) -> bool:
-	return data.debt <= 0 and StaffSystem.level(data, id) > 0 and chosen(data, id)
+	return data.manager and data.debt <= 0 and StaffSystem.level(data, id) > 0 and chosen(data, id)
 
 
 ## Người chơi có bật việc này không.
@@ -94,7 +94,7 @@ static func _full_repair_cost(car: CarInstance, env: Dictionary) -> int:
 	var model: CarModel = env["models"][car.model_id]
 	var total := 0
 	for part in PARTS:
-		if part != car.repair_part and float(car.get(part)) < RepairSystem.FULL:
+		if part != car.repair_part and not car.is_queued(part) and float(car.get(part)) < RepairSystem.FULL:
 			total += EconomyMath.repair_cost(model.base_price, car, part, 1.0, env["year"],
 					env["balance"])
 	return total
@@ -129,6 +129,7 @@ static func _serve_customers(data: SaveData, now: int, env: Dictionary,
 		var xp := CustomerSystem.sale_xp(price, price - car.capital(), env["balance"])
 		if CustomerSystem.sell(data, uid, price) == CustomerSystem.Result.OK:
 			data.money += price
+			LoanSystem.repay(data, price, env["balance"])
 			report["sold"].append({"uid": uid, "price": price, "xp": xp})
 
 

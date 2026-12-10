@@ -21,6 +21,7 @@ static func generate(models: Dictionary, level: int, balance: Dictionary, curren
 
 
 ## Chỉ số lưu trên xe là bề ngoài; lỗi ẩn chỉ trừ vào chỉ số khi bị phát hiện.
+## Giá đòi tính theo bề ngoài, nên mua phải xe lỗi mà không xem kỹ thì có thể lỗ.
 ## Khi còn rao bán, purchase_price là giá chủ xe đòi.
 static func create_listing(model: CarModel, balance: Dictionary, current_year: int,
 		rng: RandomNumberGenerator) -> CarInstance:
@@ -38,9 +39,7 @@ static func create_listing(model: CarModel, balance: Dictionary, current_year: i
 	if rng.randf() < float(cfg["defect_chance"]):
 		car.hidden_defect = defects[rng.randi_range(0, defects.size() - 1)]["id"]
 
-	var real := CarInstance.from_dict(car.to_dict())
-	MarketSystem.reveal_defect(real, balance)
-	var value := EconomyMath.market_value(model.base_price, real, current_year, balance)
+	var value := EconomyMath.market_value(model.base_price, car, current_year, balance)
 	car.purchase_price = roundi(
 			value * rng.randf_range(float(cfg["price_min"]), float(cfg["price_max"])))
 	return car

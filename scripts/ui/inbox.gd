@@ -11,12 +11,16 @@ func _ready() -> void:
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
 	EventBus.cars_changed.connect(_rebuild)
 	EventBus.inbox_changed.connect(_rebuild)
+	EventBus.business_changed.connect(_rebuild)
 	_rebuild()
 
 
 func _rebuild() -> void:
 	UIKit.clear(_list)
 	var data := GameState.data
+	var proposal := Economy.upgrade_proposal()
+	if not proposal.is_empty():
+		_add_upgrade(proposal)
 	if data.deal != null:
 		_add_deal(data.deal)
 	for car: CarInstance in data.cars:
@@ -56,6 +60,18 @@ func _add_deal(car: CarInstance) -> void:
 	var buttons := UIKit.hbox(card[0])
 	UIKit.button(buttons, tr("INBOX_SKIP"), func() -> void: Economy.reject_deal())
 	UIKit.button(buttons, tr("CAR_BUY"), _buy)
+
+
+func _add_upgrade(proposal: Dictionary) -> void:
+	var column := UIKit.vbox(UIKit.card(_list))
+	var what := tr("STAFF_" + String(proposal["id"]).to_upper()) if proposal["type"] == "staff" \
+			else tr("SLOT_TITLE_" + String(proposal["id"]).to_upper())
+	UIKit.label(column, tr("INBOX_UPGRADE"), 32) \
+			.add_theme_color_override("font_color", Color(0.75, 0.35, 0.05))
+	UIKit.label(column, "%s · %s" % [what, MoneyFormat.short(proposal["cost"])], 40)
+	var buttons := UIKit.hbox(column)
+	UIKit.button(buttons, tr("INBOX_LATER"), func() -> void: Economy.snooze_upgrade())
+	UIKit.button(buttons, tr("INBOX_APPROVE"), func() -> void: Economy.accept_upgrade())
 
 
 func _add_offer(car: CarInstance) -> void:

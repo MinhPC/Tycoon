@@ -4,6 +4,9 @@ class_name CostSystem
 
 
 static func rent_per_hour(data: SaveData, balance: Dictionary) -> int:
+	# Bán trực tiếp ngoài bãi thì chưa phải thuê mặt bằng.
+	if not ProgressionSystem.has_garage(data):
+		return 0
 	return int(balance["costs"]["rent_per_slot_hour"]) * (data.garage_slots + data.showroom_slots)
 
 
@@ -23,6 +26,8 @@ static func period_cost(data: SaveData, balance: Dictionary, config: Dictionary)
 	var hourly := rent_per_hour(data, balance)
 	if data.debt <= 0:
 		hourly += salaries_per_hour(data, config)
+		if data.manager:
+			hourly += int(balance["manager"]["salary"])
 	return roundi(hourly * float(balance["costs"]["period_seconds"]) / 3600.0)
 
 

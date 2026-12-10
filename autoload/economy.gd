@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _tick() -> void:
 	refresh_quests()
+	run_business()
 	run_staff()
 
 
@@ -79,12 +80,20 @@ func xp_to_next() -> int:
 	return EconomyMath.xp_to_next(GameState.data.level, balance)
 
 
-func claim_free_money() -> void:
-	add_money(int(balance["free_reward"]["money"]))
+## Giây còn phải chờ để nhận kim cương miễn phí.
+func free_gems_wait() -> int:
+	var cooldown := int(balance["free_reward"]["cooldown_seconds"])
+	var wait := GameState.data.free_gems_unix - now_unix()
+	return wait if wait > 0 and wait <= cooldown else 0
 
 
-func claim_free_gems() -> void:
+func claim_free_gems() -> bool:
+	if free_gems_wait() > 0:
+		return false
+	GameState.data.free_gems_unix = now_unix() + int(balance["free_reward"]["cooldown_seconds"])
 	add_gems(int(balance["free_reward"]["gems"]))
+	SaveManager.save_game()
+	return true
 
 
 func set_sound(on: bool) -> void:
@@ -140,7 +149,7 @@ func inspect_car(uid: String) -> MarketSystem.Result:
 
 
 func buy_car(uid: String) -> MarketSystem.Result:
-	var result := MarketSystem.buy(GameState.data, uid, balance)
+	var result := MarketSystem.buy(GameState.data, uid, balance, now_unix())
 	if result == MarketSystem.Result.OK:
 		GameState.data.add_stat("bought")
 		SaveManager.save_game()
@@ -164,6 +173,24 @@ func start_repair(uid: String, part: String) -> RepairSystem.Result:
 	if car == null:
 		return RepairSystem.Result.NOT_FOUND
 	var result := RepairSystem.start(GameState.data, uid, model_of(car).base_price, part,
+			now_unix(), current_year(), balance, _repair_speed_bonus())
+	if result == RepairSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.cars_changed.emit()
+	return result
+
+
+func repair_all_quote(car: CarInstance) -> Dictionary:
+	return RepairSystem.quote_all(car, model_of(car).base_price, current_year(), balance,
+			_repair_speed_bonus())
+
+
+func start_repair_all(uid: String) -> RepairSystem.Result:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null:
+		return RepairSystem.Result.NOT_FOUND
+	var result := RepairSystem.start_all(GameState.data, uid, model_of(car).base_price,
 			now_unix(), current_year(), balance, _repair_speed_bonus())
 	if result == RepairSystem.Result.OK:
 		SaveManager.save_game()
@@ -266,6 +293,8 @@ func _sell(car: CarInstance, price: int, announce: bool = true) -> CustomerSyste
 	if result != CustomerSystem.Result.OK:
 		return result
 	add_money(price)
+	if LoanSystem.repay(GameState.data, price, balance) > 0:
+		EventBus.money_changed.emit(GameState.data.money)
 	add_xp(CustomerSystem.sale_xp(price, profit, balance))
 	SaveManager.save_game()
 	if announce:
@@ -363,6 +392,104 @@ func cycle_auto_budget() -> void:
 	SaveManager.save_game()
 
 
+## Thu tiền chi nhánh, bán xe mới và xe tự sản xuất.
+func run_business() -> Dictionary:
+	var report := BusinessSystem.tick(GameState.data, now_unix(), local_day(), balance, models)
+	if report["income"] > 0:
+		EventBus.money_changed.emit(GameState.data.money)
+	if report["sold"] > 0:
+		SaveManager.save_game()
+		EventBus.business_changed.emit()
+	if BusinessSystem.check_goal(GameState.data, balance):
+		SaveManager.save_game()
+		EventBus.business_changed.emit()
+	return report
+
+
+func hire_manager() -> BusinessSystem.Result:
+	return _after_business(BusinessSystem.hire_manager(GameState.data, balance))
+
+
+func open_branch(id: String) -> BusinessSystem.Result:
+	run_business()
+	return _after_business(BusinessSystem.open_branch(GameState.data, id, now_unix(), balance))
+
+
+func open_dealer() -> BusinessSystem.Result:
+	return _after_business(BusinessSystem.open_dealer(GameState.data, balance))
+
+
+func build_factory() -> BusinessSystem.Result:
+	return _after_business(BusinessSystem.build_factory(GameState.data, balance))
+
+
+func add_design(spec: Dictionary) -> BusinessSystem.Result:
+	return _after_business(BusinessSystem.add_design(GameState.data, spec, balance))
+
+
+func restock(kind: String, id: String) -> BusinessSystem.Result:
+	return _after_business(BusinessSystem.restock(GameState.data, kind, id, now_unix(), local_day(),
+			balance, models))
+
+
+func _after_business(result: BusinessSystem.Result) -> BusinessSystem.Result:
+	if result == BusinessSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.business_changed.emit()
+	return result
+
+
+func upgrade_proposal() -> Dictionary:
+	return BusinessSystem.upgrade_proposal(GameState.data, now_unix(), balance, staff_config)
+
+
+func accept_upgrade() -> void:
+	var proposal := upgrade_proposal()
+	if proposal.is_empty():
+		return
+	if proposal["type"] == "staff":
+		hire_staff(proposal["id"])
+	else:
+		buy_slot(proposal["id"], false)
+	EventBus.inbox_changed.emit()
+
+
+func snooze_upgrade() -> void:
+	GameState.data.upgrade_snooze_unix = now_unix() + int(balance["manager"]["snooze_seconds"])
+	SaveManager.save_game()
+	EventBus.inbox_changed.emit()
+
+
+func can_borrow() -> bool:
+	return LoanSystem.can_borrow(GameState.data, balance)
+
+
+func borrow() -> bool:
+	if not LoanSystem.borrow(GameState.data, balance):
+		return false
+	SaveManager.save_game()
+	EventBus.money_changed.emit(GameState.data.money)
+	return true
+
+
+func has_garage() -> bool:
+	return ProgressionSystem.has_garage(GameState.data)
+
+
+func garage_open_cost() -> int:
+	return int(balance["garage"]["open_cost"])
+
+
+func open_garage() -> ProgressionSystem.Result:
+	var result := ProgressionSystem.open_garage(GameState.data, balance)
+	if result == ProgressionSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.cars_changed.emit()
+	return result
+
+
 func slot_offer(kind: String) -> Dictionary:
 	return ProgressionSystem.slot_offer(GameState.data, kind, balance)
 
@@ -421,13 +548,14 @@ func claimable_quests() -> int:
 
 ## Tính phần vắng mặt và cộng tiền ngay. Trả về {} nếu không có gì để báo.
 func collect_offline() -> Dictionary:
-	var report := OfflineCalc.compute(SaveManager.away_since, now_unix(),
-			GameState.data.level, balance)
+	var seconds := OfflineCalc.away_seconds(SaveManager.away_since, now_unix(), balance)
 	SaveManager.away_since = 0
-	if report.is_empty():
+	if seconds <= 0:
 		finish_due_repairs()
 		return {}
-	var work := _work_while_away(report["seconds"])
+	var report := {"seconds": seconds}
+	report["business"] = run_business()["income"]
+	var work := _work_while_away(seconds)
 	report["repairs"] = work["repaired"].size()
 	report["bought"] = work["bought"].size()
 	report["spent"] = work["spent"]
@@ -440,9 +568,12 @@ func collect_offline() -> Dictionary:
 	report["repairs"] += finish_due_repairs()
 	report["pending"] = AutomationSystem.pending_count(GameState.data)
 	report["debt"] = GameState.data.debt
-	add_money(report["income"])
 	SaveManager.save_game()
 	EventBus.inbox_changed.emit()
+	# Không có gì xảy ra thì khỏi làm phiền người chơi.
+	var keys := ["business", "repairs", "sales", "bought", "pending", "costs", "debt"]
+	if keys.all(func(key: String) -> bool: return report[key] == 0):
+		return {}
 	return report
 
 

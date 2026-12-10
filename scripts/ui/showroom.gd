@@ -41,7 +41,8 @@ func _rebuild() -> void:
 		if car.state == CarInstance.State.IN_SHOWROOM:
 			_add_card(car)
 	if _list.get_child_count() == 0:
-		var label := UIKit.label(_list, tr("SHOWROOM_EMPTY"), 36, true)
+		var label := UIKit.label(_list,
+				tr("SHOWROOM_EMPTY" if Economy.has_garage() else "SHOWROOM_EMPTY_STREET"), 36, true)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tick()
 
@@ -72,5 +73,6 @@ func _add_card(car: CarInstance) -> void:
 	var sell := UIKit.button(buttons, tr("CAR_SELL"),
 			func() -> void: Economy.sell_to_customer(car.uid))
 	sell.disabled = car.offer <= 0
-	if car.offer > 0 and GuideSystem.tutorial_step(GameState.data) == 4:
+	if (car.offer > 0 and GuideSystem.tutorial_step(GameState.data) > 0
+			and GuideSystem.next_action(GameState.data, 0) == GuideSystem.Action.SELL):
 		UIKit.pulse(sell)

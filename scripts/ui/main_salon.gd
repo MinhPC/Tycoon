@@ -12,6 +12,7 @@ const QUESTS_SCENE := preload("res://scenes/quests.tscn")
 const STAFF_SCENE := preload("res://scenes/staff.tscn")
 const OFFLINE_SCENE := preload("res://scenes/popup_offline.tscn")
 const INBOX_SCENE := preload("res://scenes/inbox.tscn")
+const JOURNEY_SCENE := preload("res://scenes/journey.tscn")
 
 ## Nút dưới cùng cần chỉ tới cho từng việc.
 const ACTION_BUTTONS := {
@@ -20,6 +21,8 @@ const ACTION_BUTTONS := {
 	GuideSystem.Action.LIST: "MAIN_GARAGE",
 	GuideSystem.Action.SELL: "MAIN_SHOWROOM",
 	GuideSystem.Action.CLAIM: "MAIN_QUESTS",
+	GuideSystem.Action.OPEN_GARAGE: "MAIN_GARAGE",
+	GuideSystem.Action.BORROW: "LOAN",
 }
 
 ## [khoá dịch, vùng theo tỉ lệ màn hình]
@@ -46,6 +49,9 @@ var _hint: Label
 var _hint_pill: PanelContainer
 var _arrow: GuideArrow
 var _inbox: Button
+var _loan: Button
+var _level_popup: Control
+var _was_won := false
 
 
 func _ready() -> void:
@@ -80,7 +86,9 @@ func _ready() -> void:
 	_place(_actions, Rect2(0.015, 0.9, 0.97, 0.08))
 	add_child(_actions)
 	_add_action_button("MAIN_MARKET", MARKET_SCENE)
-	_add_action_button("MAIN_GARAGE", GARAGE_SCENE)
+	# Chưa có gara thì nút này dẫn tới bảng mở gara.
+	_buttons["MAIN_GARAGE"] = UIKit.button(_actions, tr("MAIN_GARAGE"), _open_garage, 0)
+	_buttons["MAIN_GARAGE"].add_theme_font_size_override("font_size", 28)
 	_add_action_button("MAIN_SHOWROOM", SHOWROOM_SCENE)
 	_add_action_button("MAIN_STAFF", STAFF_SCENE)
 	_add_action_button("MAIN_QUESTS", QUESTS_SCENE)
@@ -89,6 +97,11 @@ func _ready() -> void:
 	_inbox.add_theme_font_size_override("font_size", 32)
 	_place(_inbox, Rect2(0.52, 0.72, 0.44, 0.05))
 	UIKit.pulse(_inbox)
+
+	_loan = UIKit.button(self, "", _borrow, 0)
+	_loan.add_theme_font_size_override("font_size", 28)
+	_place(_loan, Rect2(0.04, 0.72, 0.46, 0.05))
+	_buttons["LOAN"] = _loan
 
 	_add_hint()
 	add_child(HUD_SCENE.instantiate())
@@ -102,12 +115,38 @@ func _ready() -> void:
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.inbox_changed.connect(_refresh)
 	EventBus.costs_paid.connect(_on_costs_paid)
+	EventBus.business_changed.connect(_on_business_changed)
 	EventBus.quests_changed.connect(_refresh_guide)
 	EventBus.money_changed.connect(func(_value: int) -> void: _refresh_guide())
 	EventBus.app_resumed.connect(_welcome_back)
 	Economy.refresh_quests()
+	_was_won = GameState.data.won
 	_refresh()
 	_welcome_back.call_deferred()
+
+
+func _open_garage() -> void:
+	if Economy.has_garage():
+		UIManager.open(GARAGE_SCENE)
+	else:
+		UIManager.open(SLOT_SCENE, func(popup: Control) -> void: popup.kind = "garage")
+
+
+## Vừa đạt đích thì mở bảng tổng kết một lần.
+func _on_business_changed() -> void:
+	if GameState.data.won and not _was_won:
+		_was_won = true
+		AudioManager.play("level")
+		UIManager.open(JOURNEY_SCENE)
+		UIManager.burst(UIManager.screen_point(0.5, 0.4), Color(1.0, 0.82, 0.15), 90)
+	_refresh()
+
+
+func _borrow() -> void:
+	if Economy.borrow():
+		AudioManager.play("cash")
+		UIManager.toast(tr("MSG_BORROWED") % [MoneyFormat.short(GameState.data.loan),
+				roundi(float(Economy.balance["loan"]["repay_ratio"]) * 100)])
 
 
 func _welcome_back() -> void:
@@ -131,14 +170,23 @@ func _add_hint() -> void:
 
 func _refresh_guide() -> void:
 	var data := GameState.data
-	var action := GuideSystem.next_action(data, Economy.claimable_quests())
+	var action := GuideSystem.next_action(data, Economy.claimable_quests(),
+			Economy.garage_open_cost(), Economy.can_borrow())
+	_loan.visible = Economy.can_borrow()
+	_loan.text = tr("MAIN_LOAN") % MoneyFormat.short(int(Economy.balance["loan"]["amount"]))
 	var step := GuideSystem.tutorial_step(data)
 	var key: String = GuideSystem.Action.keys()[action]
 	_hint_pill.visible = action != GuideSystem.Action.NONE
 	_hint.text = tr("HINT_" + key)
-	if step > 0:
-		_hint.text = "%d/%d · %s" % [step, GuideSystem.TUTORIAL_STEPS, _hint.text]
+	if step > 0 and action != GuideSystem.Action.BORROW:
+		_hint.text = "%d/%d · %s" % [step, GuideSystem.tutorial_total(data), _hint.text]
 	_arrow.target = _buttons.get(ACTION_BUTTONS.get(action, ""))
+	# Không có việc gấp thì nhắc người chơi lên đời.
+	if action in [GuideSystem.Action.NONE, GuideSystem.Action.BUY] and step == 0 \
+			and BusinessSystem.can_advance(data, Economy.balance):
+		_hint_pill.visible = true
+		_hint.text = tr("HINT_ADVANCE")
+		_arrow.target = null
 	var claimable := Economy.claimable_quests()
 	_buttons["MAIN_QUESTS"].text = tr("MAIN_QUESTS") if claimable == 0 \
 			else "%s (%d)" % [tr("MAIN_QUESTS"), claimable]
@@ -216,14 +264,18 @@ func _refresh() -> void:
 			Vector2(130, 205))
 	_fill_grid(_showroom_grid, CarInstance.State.IN_SHOWROOM, "showroom", data.showroom_slots,
 			Vector2(190, 235))
-	_titles["AREA_GARAGE"].text = "%s %d/%d" % [tr("AREA_GARAGE"),
+	var has_garage := Economy.has_garage()
+	_titles["AREA_GARAGE"].text = tr("AREA_GARAGE_CLOSED") if not has_garage else "%s %d/%d" % [
+			tr("AREA_GARAGE"),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE), data.garage_slots]
 	var zone := ProgressionSystem.zone(data.level, Economy.balance)
 	_showroom_art.tint = Color(zone["color"])
-	_showroom_art.indoor = zone["name"] != "ZONE_YARD"
-	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr(zone["name"]),
+	_showroom_art.indoor = has_garage and zone["name"] != "ZONE_YARD"
+	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr(zone["name"] if has_garage else "ZONE_STREET"),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM), data.showroom_slots]
 	var pending := AutomationSystem.pending_count(data)
+	if not Economy.upgrade_proposal().is_empty():
+		pending += 1
 	_inbox.visible = pending > 0
 	_inbox.text = tr("MAIN_INBOX") % pending
 	_refresh_guide()
@@ -252,13 +304,18 @@ func _fill_grid(grid: GridContainer, state: CarInstance.State, kind: String, slo
 	_add_locked_slot(grid, kind, slot_size)
 
 
-## Ô che sương cho slot kế tiếp, chạm để xem giá mở.
+## Ô che sương cho slot kế tiếp (hoặc cả gara chưa mở), chạm để xem giá mở.
 func _add_locked_slot(grid: GridContainer, kind: String, slot_size: Vector2) -> void:
 	var offer := Economy.slot_offer(kind)
-	if offer["maxed"]:
+	var closed := kind == "garage" and not Economy.has_garage()
+	if offer["maxed"] and not closed:
 		return
+	var text := tr("SLOT_LOCKED") % MoneyFormat.short(offer["cost"])
+	if closed:
+		slot_size.x *= 2.0
+		text = tr("GARAGE_OPEN_SLOT") % MoneyFormat.short(Economy.garage_open_cost())
 	var slot := SalonSlot.create(SalonSlot.Kind.LOCKED, slot_size)
-	var label := UIKit.label(slot, tr("SLOT_LOCKED") % MoneyFormat.short(offer["cost"]), 28, true)
+	var label := UIKit.label(slot, text, 28, true)
 	label.theme_type_variation = &"HudLabel"
 	label.add_theme_font_size_override("font_size", 28)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -269,7 +326,10 @@ func _add_locked_slot(grid: GridContainer, kind: String, slot_size: Vector2) -> 
 
 func _on_level_up(level: int) -> void:
 	AudioManager.play("level")
-	UIManager.open(LEVEL_SCENE, func(popup: Control) -> void: popup.level = level)
+	# Lên nhiều cấp một lúc thì chỉ giữ bảng của cấp mới nhất.
+	if is_instance_valid(_level_popup):
+		UIManager.close(_level_popup)
+	_level_popup = UIManager.open(LEVEL_SCENE, func(popup: Control) -> void: popup.level = level)
 	_refresh()
 
 func _on_repair_done(uid: String, part: String) -> void:

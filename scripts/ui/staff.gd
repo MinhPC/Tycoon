@@ -35,9 +35,12 @@ func _rebuild() -> void:
 					StaffSystem.hire_cost(data, Economy.staff_config, id))
 		if data.level < int(entry["unlock_level"]):
 			text = tr("STAFF_NEEDS_LEVEL") % int(entry["unlock_level"])
+		if not Economy.has_garage():
+			text = tr("STAFF_NEEDS_GARAGE")
 		var button := UIKit.button(column, text, _hire.bind(id), 90)
-		button.disabled = level >= int(entry["max"]) or data.level < int(entry["unlock_level"])
-		if level > 0 and id in AutomationSystem.WORKERS:
+		button.disabled = (not Economy.has_garage() or level >= int(entry["max"])
+				or data.level < int(entry["unlock_level"]))
+		if level > 0 and data.manager and id in AutomationSystem.WORKERS:
 			_add_choices(column, id)
 		if level > 0:
 			UIKit.button(column, tr("STAFF_DISMISS_CONFIRM" if _confirm == id else "STAFF_DISMISS"),
@@ -49,6 +52,9 @@ func _add_costs() -> void:
 	var column := UIKit.vbox(UIKit.card(_list))
 	UIKit.label(column, tr("COST_HOURLY") % [MoneyFormat.short(Economy.rent_per_hour()),
 			MoneyFormat.short(Economy.salaries_per_hour())], 32)
+	if GameState.data.loan > 0:
+		UIKit.label(column, tr("COST_LOAN") % [MoneyFormat.short(GameState.data.loan),
+				roundi(float(Economy.balance["loan"]["repay_ratio"]) * 100)], 32)
 	if GameState.data.debt > 0:
 		var warning := UIKit.label(column, tr("COST_DEBT") % MoneyFormat.short(GameState.data.debt), 32)
 		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

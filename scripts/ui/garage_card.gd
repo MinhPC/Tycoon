@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal repair_requested(uid: String, part: String)
 signal rush_requested(uid: String)
+signal repair_all_requested(uid: String)
 signal list_requested(uid: String)
 signal detail_requested(uid: String)
 signal wash_finished(uid: String)
@@ -46,6 +47,8 @@ func _ready() -> void:
 			MoneyFormat.short(car.purchase_price + car.repair_spent),
 			MoneyFormat.short(car.purchase_price), MoneyFormat.short(car.repair_spent)], 30)
 	_add_label(column, tr("GARAGE_VALUE") % MoneyFormat.short(Economy.estimate_value(car)), 36)
+	if car.repair_part.is_empty():
+		_add_repair_all(column)
 	for part: String in Economy.balance["condition_weights"]:
 		_add_part_row(column, part)
 	if not car.repair_part.is_empty():
@@ -70,6 +73,15 @@ func tick() -> void:
 	_progress.value = clampf((now - car.repair_start_unix) / total, 0.0, 1.0)
 	_time_label.text = MoneyFormat.duration(RepairSystem.seconds_left(car, int(now)))
 	_rush_button.text = tr("GARAGE_RUSH") % Economy.repair_gem_cost(car)
+
+
+func _add_repair_all(column: VBoxContainer) -> void:
+	var total := Economy.repair_all_quote(car)
+	if total["jobs"].size() < 2:
+		return
+	column.add_child(_make_button(tr("GARAGE_REPAIR_ALL") % [
+			MoneyFormat.short(total["cost"]), MoneyFormat.duration(total["seconds"])],
+			func() -> void: repair_all_requested.emit(car.uid)))
 
 
 func _add_before_after(column: VBoxContainer, model: CarModel) -> void:
@@ -122,6 +134,10 @@ func _add_part_row(column: VBoxContainer, part: String) -> void:
 		_time_label = _add_label(row, "", 36)
 		_time_label.custom_minimum_size = Vector2(slot_width, 80)
 		_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	elif car.is_queued(part):
+		var waiting := _add_label(row, tr("GARAGE_QUEUED"), 32)
+		waiting.custom_minimum_size = Vector2(slot_width, 80)
+		waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	elif float(car.get(part)) >= RepairSystem.FULL:
 		var done := _add_label(row, tr("GARAGE_DONE"), 32)
 		done.custom_minimum_size = Vector2(slot_width, 80)

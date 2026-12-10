@@ -1,14 +1,32 @@
 class_name ProgressionSystem
 ## Mở rộng salon: slot gara/trưng bày, khu vực và thứ mở khoá theo cấp.
 
-enum Result { OK, MAXED, NO_LEVEL, NO_MONEY, NO_GEMS }
+enum Result { OK, MAXED, NO_LEVEL, NO_MONEY, NO_GEMS, NO_GARAGE }
+
+
+## Chưa có gara là chặng mua bán trực tiếp: mua xong rao bán luôn, chưa sửa, chưa thuê người.
+static func has_garage(data: SaveData) -> bool:
+	return data.garage_slots > 0
+
+
+static func open_garage(data: SaveData, balance: Dictionary) -> Result:
+	if has_garage(data):
+		return Result.MAXED
+	var cost := int(balance["garage"]["open_cost"])
+	if data.money < cost:
+		return Result.NO_MONEY
+	data.money -= cost
+	data.garage_slots = int(balance["garage"]["open_slots"])
+	return Result.OK
 
 
 ## {"maxed": bool, "cost": int, "gems": int, "level": int}. `kind`: "garage" | "showroom".
 static func slot_offer(data: SaveData, kind: String, balance: Dictionary) -> Dictionary:
 	var cfg: Dictionary = balance["slots"][kind]
 	var owned := int(data.get(kind + "_slots"))
-	var bought := maxi(0, owned - int(balance["start"][kind + "_slots"]))
+	var free := int(balance["garage"]["open_slots"] if kind == "garage"
+			else balance["start"]["showroom_slots"])
+	var bought := maxi(0, owned - free)
 	return {
 		"maxed": owned >= int(cfg["max"]),
 		"cost": roundi(float(cfg["base_cost"]) * pow(float(cfg["growth"]), bought)),
@@ -20,6 +38,8 @@ static func slot_offer(data: SaveData, kind: String, balance: Dictionary) -> Dic
 ## Mua bằng tiền cần đủ cấp; kim cương cho mở sớm.
 static func buy_slot(data: SaveData, kind: String, with_gems: bool,
 		balance: Dictionary) -> Result:
+	if kind == "garage" and not has_garage(data):
+		return Result.NO_GARAGE
 	var offer := slot_offer(data, kind, balance)
 	if offer["maxed"]:
 		return Result.MAXED

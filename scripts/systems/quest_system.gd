@@ -13,7 +13,9 @@ static func refresh(data: SaveData, day: int, config: Dictionary,
 		var current: Dictionary = data.quests.get(scope, {})
 		if int(current.get("period", -1)) == period:
 			continue
-		var pool: Array = config[scope].duplicate()
+		# Chưa có gara thì không giao nhiệm vụ sửa xe.
+		var pool: Array = config[scope].filter(func(quest: Dictionary) -> bool:
+			return quest["stat"] != "repairs" or ProgressionSystem.has_garage(data))
 		var entries: Array = []
 		for i in mini(int(config[scope + "_count"]), pool.size()):
 			var quest: Dictionary = pool.pop_at(rng.randi_range(0, pool.size() - 1))

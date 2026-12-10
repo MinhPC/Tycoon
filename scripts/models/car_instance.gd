@@ -26,6 +26,8 @@ var bought_parts: Dictionary = {}
 var repair_part: String = ""
 var repair_start_unix: int = 0
 var repair_end_unix: int = 0
+## Hạng mục chờ sửa tiếp, đã trả tiền: [{"part", "seconds"}].
+var repair_queue: Array = []
 ## Giá khách đang trả khi xe trên sàn, 0 là chưa có khách.
 var offer: int = 0
 var next_offer_unix: int = 0
@@ -44,6 +46,7 @@ func to_dict() -> Dictionary:
 		"inspected": inspected, "color_index": color_index,
 		"bought_parts": bought_parts.duplicate(), "repair_part": repair_part,
 		"repair_start_unix": repair_start_unix, "repair_end_unix": repair_end_unix,
+		"repair_queue": repair_queue.duplicate(true),
 		"offer": offer, "next_offer_unix": next_offer_unix, "wash_shown": wash_shown,
 		"hold": hold,
 	}
@@ -72,12 +75,17 @@ static func from_dict(d: Dictionary) -> CarInstance:
 	car.repair_part = str(d.get("repair_part", ""))
 	car.repair_start_unix = int(d.get("repair_start_unix", 0))
 	car.repair_end_unix = int(d.get("repair_end_unix", 0))
+	car.repair_queue = d.get("repair_queue", []).duplicate(true)
 	car.offer = int(d.get("offer", 0))
 	car.next_offer_unix = int(d.get("next_offer_unix", 0))
 	# Save cũ chưa có khoá này: xe được rửa ở lần mở gara kế tiếp.
 	car.wash_shown = bool(d.get("wash_shown", false))
 	car.hold = bool(d.get("hold", false))
 	return car
+
+
+func is_queued(part: String) -> bool:
+	return repair_queue.any(func(job: Dictionary) -> bool: return job["part"] == part)
 
 
 func capital() -> int:

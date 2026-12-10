@@ -34,6 +34,9 @@ func _ready() -> void:
 	_add_stars(info)
 	_add_label(info, MoneyFormat.short(car.purchase_price), 52).add_theme_color_override(
 			"font_color", Color(0.8, 0.25, 0.05))
+	# Có mốc so sánh thì người chơi mới biết rẻ hay đắt; xe có lỗi ẩn đáng giá thấp hơn thế.
+	if not car.inspected:
+		_add_label(info, tr("CAR_LOOKS") % MoneyFormat.short(Economy.estimate_value(car)), 30)
 
 	if car.inspected:
 		_add_inspection(column)

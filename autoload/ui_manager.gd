@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Quản lý popup theo ngăn xếp, thông báo nổi và hiệu ứng nhấn nút.
 
 var _stack: Array[Control] = []
+var _toasts: Array[Control] = []
 
 
 func _ready() -> void:
@@ -47,21 +48,37 @@ func close_top() -> void:
 	tween.tween_callback(popup.queue_free)
 
 
+## Đóng một popup bất kỳ trong ngăn xếp.
+func close(popup: Control) -> void:
+	if popup in _stack:
+		_stack.erase(popup)
+		popup.queue_free()
+
+
 ## Dòng chữ nổi lên rồi mờ dần.
 func toast(message: String) -> void:
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"HudPill"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var label := Label.new()
 	label.text = message
 	label.theme_type_variation = &"HudLabel"
+	label.add_theme_font_size_override("font_size", 34)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(label)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(900, 0)
+	panel.add_child(label)
+	add_child(panel)
+	_toasts = _toasts.filter(func(item: Variant) -> bool: return is_instance_valid(item))
 	var screen := get_viewport().get_visible_rect().size
-	label.size = Vector2(screen.x, 60)
-	label.position = Vector2(0, screen.y * 0.7)
-	var tween := label.create_tween()
-	tween.tween_property(label, "position:y", screen.y * 0.62, 0.9)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.5)
-	tween.tween_callback(label.queue_free)
+	panel.reset_size()
+	panel.position = Vector2((screen.x - panel.size.x) / 2.0,
+			screen.y * 0.7 - _toasts.size() * 110.0)
+	_toasts.append(panel)
+	var tween := panel.create_tween()
+	tween.tween_property(panel, "position:y", panel.position.y - 60.0, 2.0)
+	tween.parallel().tween_property(panel, "modulate:a", 0.0, 0.4).set_delay(1.6)
+	tween.tween_callback(panel.queue_free)
 
 
 ## Số tiền bay lên giữa màn hình.

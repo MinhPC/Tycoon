@@ -1,7 +1,7 @@
 extends GamePopup
-## "Khi bạn vắng mặt": tiền đã cộng, có thể nhân đôi.
+## "Khi bạn vắng mặt": tổng kết phần đã cộng.
 
-## {"seconds", "income", "repairs", "sales", "sales_income", "bought", "spent", "pending", "costs", "debt"}
+## {"seconds", "business", "repairs", "sales", "sales_income", "bought", "spent", "pending", "costs", "debt"}
 var report: Dictionary = {}
 
 
@@ -13,8 +13,12 @@ func _ready() -> void:
 	@warning_ignore("integer_division")
 	var minutes := seconds % 3600 / 60
 	UIKit.label(body, tr("OFFLINE_TIME") % [hours, minutes], 34, true)
-	UIKit.label(body, "+" + MoneyFormat.short(report["income"]), 90, true) \
-			.add_theme_color_override("font_color", Color(0.1, 0.55, 0.15))
+	var earned: int = report["business"] + report["sales_income"]
+	if earned > 0:
+		UIKit.label(body, "+" + MoneyFormat.short(earned), 90, true) \
+				.add_theme_color_override("font_color", Color(0.1, 0.55, 0.15))
+	if report["business"] > 0:
+		UIKit.label(body, tr("OFFLINE_BUSINESS") % MoneyFormat.short(report["business"]), 36, true)
 	if report["bought"] > 0:
 		UIKit.label(body, tr("OFFLINE_BOUGHT") % report["bought"], 36, true)
 	if report["repairs"] > 0:
@@ -34,18 +38,9 @@ func _ready() -> void:
 		UIKit.label(body, tr("OFFLINE_WAITING") % report["pending"], 36, true) \
 				.add_theme_color_override("font_color", Color(0.75, 0.35, 0.05))
 		add_button(tr("OFFLINE_DECIDE"), _decide)
-	add_button(tr("OFFLINE_DOUBLE"), _double)
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
 
 
 func _decide() -> void:
 	UIManager.close_top()
 	UIManager.open(load("res://scenes/inbox.tscn"))
-
-
-func _double() -> void:
-	UIManager.close_top()
-	Economy.add_money(report["income"])
-	SaveManager.save_game()
-	AudioManager.play("cash")
-	UIManager.float_money(report["income"])

@@ -6,6 +6,9 @@ var kind := "garage"
 
 
 func _ready() -> void:
+	if kind == "garage" and not Economy.has_garage():
+		_add_opening()
+		return
 	var offer := Economy.slot_offer(kind)
 	add_title(tr("SLOT_TITLE_" + kind.to_upper()))
 	var by_money := add_button(tr("SLOT_BUY_MONEY") % MoneyFormat.short(offer["cost"]),
@@ -15,6 +18,27 @@ func _ready() -> void:
 		UIKit.label(body, tr("SLOT_NEEDS_LEVEL") % offer["level"], 32, true)
 	add_button(tr("SLOT_BUY_GEMS") % offer["gems"], _buy.bind(true))
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
+
+
+## Mở gara lần đầu: chỉ trả bằng tiền kiếm được từ mua bán.
+func _add_opening() -> void:
+	add_title(tr("GARAGE_OPEN_TITLE"))
+	var info := UIKit.label(body, tr("GARAGE_OPEN_INFO")
+			% int(Economy.balance["garage"]["open_slots"]), 32, true)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_button(tr("SLOT_BUY_MONEY") % MoneyFormat.short(Economy.garage_open_cost()), _open)
+	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
+
+
+func _open() -> void:
+	match Economy.open_garage():
+		ProgressionSystem.Result.OK:
+			AudioManager.play("level")
+			AudioManager.vibrate()
+			UIManager.close_top()
+			UIManager.toast(tr("GARAGE_OPENED"))
+		ProgressionSystem.Result.NO_MONEY:
+			UIManager.toast(tr("MSG_NO_MONEY"))
 
 
 func _buy(with_gems: bool) -> void:

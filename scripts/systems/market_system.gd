@@ -45,19 +45,23 @@ static func inspect(data: SaveData, uid: String, base_price: int, balance: Dicti
 	return Result.OK
 
 
-## Xe mua về vào gara; lỗi ẩn lộ ra khi thợ nhận xe.
-static func buy(data: SaveData, uid: String, balance: Dictionary) -> Result:
+## Xe mua về vào gara; chưa có gara thì rao bán luôn ở bãi. Lỗi ẩn lộ ra khi nhận xe.
+static func buy(data: SaveData, uid: String, balance: Dictionary, now: int = 0) -> Result:
 	var car := find_listing(data, uid)
 	if car == null:
 		return Result.NOT_FOUND
-	if count_in_state(data, CarInstance.State.IN_GARAGE) >= data.garage_slots:
+	var street := not ProgressionSystem.has_garage(data)
+	var place := CarInstance.State.IN_SHOWROOM if street else CarInstance.State.IN_GARAGE
+	if count_in_state(data, place) >= (data.showroom_slots if street else data.garage_slots):
 		return Result.NO_SLOT
 	if data.money < car.purchase_price:
 		return Result.NO_MONEY
 	data.money -= car.purchase_price
 	reveal_defect(car, balance)
 	car.inspected = true
-	car.state = CarInstance.State.IN_GARAGE
+	car.state = place
+	if street:
+		car.next_offer_unix = now + CustomerSystem.interval(data, balance)
 	car.bought_parts = car.snapshot_parts()
 	data.market.erase(car)
 	data.cars.append(car)

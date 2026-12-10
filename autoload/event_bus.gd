@@ -21,3 +21,5 @@ signal staff_bought(uid: String)
 signal inbox_changed
 ## Vừa trả tiền mặt bằng và lương.
 signal costs_paid(amount: int)
+## Quản lý, chi nhánh, đại lý, nhà máy hoặc hàng tồn vừa thay đổi.
+signal business_changed

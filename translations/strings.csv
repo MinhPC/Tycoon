@@ -1,5 +1,4 @@
 keys,vi
-HUD_VIP,VIP
 COMMON_CLOSE,Đóng
 COMMON_ON,Bật
 COMMON_OFF,Tắt
@@ -11,7 +10,6 @@ AREA_PARKING,Bãi đỗ
 AREA_ROAD,Đường
 MAIN_MARKET,CHỢ XE
 SHOP_TITLE,Cửa hàng
-SHOP_FREE_MONEY,Nhận %s
 SHOP_FREE_GEMS,Nhận %d kim cương
 SHOP_RECEIVED,Đã nhận thưởng!
 SETTINGS_TITLE,Cài đặt
@@ -107,7 +105,6 @@ QUEST_CLAIMED,Đã nhận
 OFFLINE_TITLE,Khi bạn vắng mặt
 OFFLINE_TIME,Vắng %d giờ %d phút
 OFFLINE_REPAIRS,Thợ đã sửa xong %d hạng mục
-OFFLINE_DOUBLE,Nhận x2
 HINT_NONE," "
 HINT_BUY,Ra Chợ xe mua một chiếc
 HINT_REPAIR,Vào Gara sửa xe
@@ -123,10 +120,7 @@ STAFF_MECHANIC,Thợ máy
 STAFF_WASHER,Thợ rửa xe
 STAFF_SELLER,Nhân viên bán hàng
 STAFF_BROKER,Môi giới
-STAFF_INFO_MECHANIC,"Tự sửa xe trong gara; sửa nhanh hơn %d%% mỗi cấp"
 STAFF_INFO_WASHER,Xe sạch đẹp: khách trả cao hơn %d%% mỗi cấp
-STAFF_INFO_SELLER,"Tự đưa xe lên sàn, chốt khi khách trả tốt; giá cao nhất tăng %d%% mỗi cấp"
-STAFF_INFO_BROKER,"Tự mua xe có lãi; giá chợ rẻ hơn %d%% mỗi cấp"
 STAFF_HIRE,Thuê · %s
 STAFF_UPGRADE,Nâng cấp · %s
 STAFF_MAXED,Đã tối đa
@@ -170,3 +164,98 @@ COST_DEBT,Đang nợ %s. Nhân viên ngừng làm việc.
 MSG_COSTS,Trả mặt bằng và lương: %s
 MSG_IN_DEBT,Không đủ tiền! Đang nợ %s
 OFFLINE_COSTS,Mặt bằng và lương: %s
+AREA_GARAGE_CLOSED,Gara (chưa mở)
+ZONE_STREET,Bãi bán dạo
+GARAGE_OPEN_SLOT,"Mở gara
+%s"
+GARAGE_OPEN_TITLE,Mở gara
+GARAGE_OPEN_INFO,"Có gara %d chỗ để sửa xe trước khi bán và thuê nhân viên. Gara phải trả tiền mặt bằng."
+GARAGE_OPENED,Đã mở gara!
+STAFF_NEEDS_GARAGE,Mở gara trước
+SHOWROOM_EMPTY_STREET,Chưa có xe để bán. Ra Chợ xe mua một chiếc nhé!
+MSG_BOUGHT_STREET,"Đã mua xe, đang rao bán"
+MSG_NO_SPOT,Hết chỗ để xe. Bán bớt đã!
+HINT_OPEN_GARAGE,Đủ tiền mở gara rồi!
+MAIN_LOAN,Vay ngân hàng %s
+MSG_BORROWED,"Đã vay. Phải trả %s, trừ %d%% mỗi lần bán xe"
+COST_LOAN,"Nợ ngân hàng %s (trừ %d%% mỗi lần bán)"
+HINT_BORROW,Hết vốn rồi. Vay ngân hàng để làm lại
+CAR_LOOKS,Nhìn ngoài đáng giá %s
+CAR_KM,Đã chạy %s km
+CAR_QUICK_CONFIRM,Bấm lần nữa để bán %s
+CAR_LOSS,Lỗ: %s
+GARAGE_REPAIR_ALL,Sửa tất cả · %s · %s
+GARAGE_QUEUED,Đang chờ
+STAFF_INFO_MECHANIC,"Sửa nhanh hơn %d%% mỗi cấp. Có quản lý thì tự sửa"
+STAFF_INFO_SELLER,"Giá khách trả cao nhất tăng %d%% mỗi cấp. Có quản lý thì tự bán"
+STAFF_INFO_BROKER,"Giá chợ rẻ hơn %d%% mỗi cấp. Có quản lý thì tự mua"
+STAGE_1,Thợ buôn
+STAGE_2,Chủ gara
+STAGE_3,Giám đốc
+STAGE_4,Chủ chuỗi
+STAGE_5,Chủ hãng
+STAGE_6,Tập đoàn
+STAGE_1_INFO,Mua xe rồi bán lại ngay ngoài bãi.
+STAGE_2_INFO,"Mở gara, sửa xe cho đẹp rồi bán, thuê nhân viên."
+STAGE_3_INFO,"Thuê quản lý: nhân viên tự làm, bạn chỉ duyệt đề xuất."
+STAGE_4_INFO,Mở chi nhánh và đại lý xe mới.
+STAGE_5_INFO,Xây nhà máy và bán mẫu xe của riêng bạn.
+JOURNEY_TITLE,Lộ trình
+JOURNEY_DONE,(xong)
+JOURNEY_NOW,(hiện tại)
+JOURNEY_OPEN_GARAGE,Mở gara · %s
+JOURNEY_HIRE_MANAGER,Thuê quản lý · %s
+JOURNEY_BUY,Mở · %s
+JOURNEY_OWNED,Đã mở
+JOURNEY_OPEN_DEALER,Mở đại lý xe mới · %s
+JOURNEY_BUILD,Xây nhà máy · %s
+JOURNEY_BUSINESS,Đại lý và nhà máy
+JOURNEY_GOAL,Bán %d / %d xe của hãng mình
+NEED_GARAGE,Đã mở gara
+NEED_LEVEL,Salon cấp %d
+NEED_STAFF,Đủ %d loại nhân viên (đang có %d)
+NEED_DEALER,Có đại lý xe mới
+NEED_BRANCHES,Có %d chi nhánh (đang có %d)
+BRANCH_DOWNTOWN,Chi nhánh nội thành
+BRANCH_DOWNTOWN_INFO,bán nhanh hatchback và sedan
+BRANCH_SUBURB,Chi nhánh ngoại ô
+BRANCH_SUBURB_INFO,bán nhanh SUV và MPV
+BRANCH_PROVINCE,Chi nhánh tỉnh
+BRANCH_PROVINCE_INFO,bán nhanh bán tải
+PER_HOUR,Lãi %s mỗi giờ
+DEALER_INFO,"Đại lý xe mới: tự chọn mẫu, nhập theo lô, lãi mỏng mà đều"
+BUSINESS_TITLE,Kinh doanh
+DEALER_HEADER,Đại lý xe mới (%d/%d dòng)
+DEALER_ORDER,Nhập %d xe · %s
+FACTORY_HEADER,Nhà máy
+FACTORY_TREND,Hôm nay chuộng: %s (bán nhanh hơn)
+FACTORY_MAKE,Sản xuất %d xe · %s
+LINE_PRICE,"Vốn %s · bán %s"
+LINE_STOCK,"Tồn %d xe · %s bán một chiếc"
+DESIGN_TITLE,Thiết kế mẫu mới
+DESIGN_CREATE,Chốt thiết kế · %s
+FIELD_BODY,Kiểu dáng
+FIELD_ENGINE,Động cơ
+FIELD_TRIM,Trang bị
+FIELD_TIER,Phân khúc
+BODY_HATCH,Hatchback
+BODY_SEDAN,Sedan
+BODY_SUV,SUV
+BODY_PICKUP,Bán tải
+ENGINE_PETROL,Xăng
+ENGINE_HYBRID,Hybrid
+ENGINE_ELECTRIC,Điện
+TRIM_STANDARD,Tiêu chuẩn
+TRIM_PREMIUM,Cao cấp
+TIER_LOW,"Giá rẻ, bán nhanh"
+TIER_MID,Tầm trung
+TIER_HIGH,"Cao cấp, bán chậm"
+MSG_STOCK_FULL,Hết chỗ chứa. Đợi bán bớt đã
+VICTORY_TITLE,Bạn đã là ông chủ tập đoàn!
+VICTORY_INFO,"Từ chiếc xe đầu tiên: bán %d xe cũ, %d xe hãng mình, tổng lãi %s"
+SHOP_WAIT,Nhận tiếp sau %s
+OFFLINE_BUSINESS,Chi nhánh và đại lý thu về %s
+INBOX_UPGRADE,Quản lý đề xuất nâng cấp
+INBOX_LATER,Để sau
+INBOX_APPROVE,Duyệt
+HINT_ADVANCE,Đủ điều kiện lên đời! Bấm danh xưng góc trái

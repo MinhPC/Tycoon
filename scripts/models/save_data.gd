@@ -1,12 +1,29 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 7
+const SCHEMA_VERSION := 9
 
 var money: int = 0
 ## Tiền mặt bằng và lương chưa trả được.
 var debt: int = 0
 var next_cost_unix: int = 0
+## Nợ ngân hàng còn phải trả, đã gồm lãi.
+var loan: int = 0
+## Có quản lý thì nhân viên mới tự làm việc.
+var manager := false
+var upgrade_snooze_unix: int = 0
+## Giờ được nhận kim cương miễn phí lần kế tiếp.
+var free_gems_unix: int = 0
+## id chi nhánh đã mở; mốc thu tiền gần nhất.
+var branches: Array = []
+var branch_unix: int = 0
+var dealer := false
+var factory := false
+## Mẫu xe tự thiết kế và các dòng hàng đang bán (xem BusinessSystem).
+var designs: Array = []
+var lines: Array = []
+## Đã đạt đích tập đoàn.
+var won := false
 var gems: int = 0
 var level: int = 1
 var xp: int = 0
@@ -55,7 +72,11 @@ static func new_game(balance: Dictionary) -> SaveData:
 func to_dict() -> Dictionary:
 	return {
 		"schema_version": SCHEMA_VERSION,
-		"money": money, "debt": debt, "next_cost_unix": next_cost_unix, "gems": gems, "level": level, "xp": xp,
+		"money": money, "loan": loan, "debt": debt,
+		"manager": manager, "upgrade_snooze_unix": upgrade_snooze_unix,
+		"free_gems_unix": free_gems_unix, "branches": branches.duplicate(),
+		"branch_unix": branch_unix, "dealer": dealer, "factory": factory,
+		"designs": designs.duplicate(true), "lines": lines.duplicate(true), "won": won, "next_cost_unix": next_cost_unix, "gems": gems, "level": level, "xp": xp,
 		"cars": cars.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
 		"market": market.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
 		"market_refresh_unix": market_refresh_unix,
@@ -75,6 +96,17 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	data.money = int(d.get("money", data.money))
 	data.gems = int(d.get("gems", data.gems))
 	data.debt = int(d.get("debt", 0))
+	data.loan = int(d.get("loan", 0))
+	data.manager = bool(d.get("manager", false))
+	data.upgrade_snooze_unix = int(d.get("upgrade_snooze_unix", 0))
+	data.free_gems_unix = int(d.get("free_gems_unix", 0))
+	data.branches = d.get("branches", []).duplicate()
+	data.branch_unix = int(d.get("branch_unix", 0))
+	data.dealer = bool(d.get("dealer", false))
+	data.factory = bool(d.get("factory", false))
+	data.designs = d.get("designs", []).duplicate(true)
+	data.lines = d.get("lines", []).duplicate(true)
+	data.won = bool(d.get("won", false))
 	data.next_cost_unix = int(d.get("next_cost_unix", 0))
 	data.level = int(d.get("level", data.level))
 	data.xp = int(d.get("xp", data.xp))
@@ -111,6 +143,23 @@ static func parse_import(text: String, balance: Dictionary, models: Dictionary) 
 		return null
 	if int(d["schema_version"]) > SCHEMA_VERSION:
 		return null
+	for key: String in ["branches", "designs", "lines"]:
+		if not d.get(key, []) is Array:
+			return null
+	for spec: Variant in d.get("designs", []):
+		if not spec is Dictionary or not spec.has_all(["id", "name", "body", "engine", "trim", "tier"]):
+			return null
+		var cfg: Dictionary = balance["factory"]
+		if not (cfg["bodies"].has(spec["body"]) and cfg["engines"].has(spec["engine"])
+				and cfg["trims"].has(spec["trim"]) and cfg["tiers"].has(spec["tier"])):
+			return null
+	for entry: Variant in d.get("lines", []):
+		if not entry is Dictionary or not entry.has_all(["kind", "id", "count", "next_sale_unix"]):
+			return null
+		var known: bool = models.has(entry["id"]) if entry["kind"] == "new" \
+				else d.get("designs", []).any(func(s: Dictionary) -> bool: return s["id"] == entry["id"])
+		if not known:
+			return null
 	for key: String in ["cars", "market"]:
 		if not d.get(key, []) is Array:
 			return null
@@ -157,6 +206,13 @@ static func migrate(raw: Dictionary) -> Dictionary:
 			6:
 				# Bản 7 thêm chi phí vận hành: chưa nợ, kỳ đầu tính từ lúc chơi lại.
 				pass
+			7:
+				# Bản 8 thêm vay ngân hàng: mặc định chưa vay.
+				pass
+			8:
+				# Bản 9: nhân viên chỉ tự làm khi có quản lý. Ai đã thuê người thì giữ nguyên cách chơi.
+				if not d.get("staff", {}).is_empty():
+					d["manager"] = true
 		version += 1
 	d["schema_version"] = version
 	return d

@@ -4,6 +4,8 @@ extends GamePopup
 var uid: String = ""
 
 var _column: VBoxContainer
+## Đã bấm bán nhanh một lần, chờ bấm lần nữa.
+var _confirm_quick := false
 
 
 func _ready() -> void:
@@ -23,7 +25,7 @@ func _rebuild() -> void:
 		return
 	var model := Economy.model_of(car)
 	UIKit.label(_column, "%s · %d" % [model.full_name(), car.year], 54, true)
-	UIKit.label(_column, tr("CAR_INFO") % [car.year, MoneyFormat.grouped(car.km)], 30, true)
+	UIKit.label(_column, tr("CAR_KM") % MoneyFormat.grouped(car.km), 30, true)
 	_add_sprite(car, model)
 
 	var value := Economy.estimate_value(car)
@@ -39,17 +41,39 @@ func _rebuild() -> void:
 		var offer_text := tr("SHOWROOM_NO_OFFER") if car.offer <= 0 \
 				else tr("SHOWROOM_OFFER") % MoneyFormat.short(car.offer)
 		UIKit.label(_column, offer_text, 44, true)
+		if car.offer > 0:
+			_add_profit(car.offer - car.capital())
 		var row := UIKit.hbox(_column)
 		var reject := UIKit.button(row, tr("CAR_REJECT"),
 				func() -> void: Economy.reject_offer(uid))
 		var sell := UIKit.button(row, tr("CAR_SELL"), func() -> void: _sell(false))
 		reject.disabled = car.offer <= 0
 		sell.disabled = car.offer <= 0
-		UIKit.button(_column, tr("CAR_UNLIST"), func() -> void: _unlist())
+		if Economy.has_garage():
+			UIKit.button(_column, tr("CAR_UNLIST"), func() -> void: _unlist())
+	var price := Economy.quick_sell_price(car)
 	var quick := UIKit.button(_column,
-			tr("CAR_QUICK_SELL") % MoneyFormat.short(Economy.quick_sell_price(car)),
-			func() -> void: _sell(true))
+			tr("CAR_QUICK_CONFIRM" if _confirm_quick else "CAR_QUICK_SELL") % MoneyFormat.short(price),
+			func() -> void: _quick_sell())
+	if _confirm_quick:
+		_add_profit(price - car.capital())
 	quick.disabled = not car.repair_part.is_empty()
+
+
+func _add_profit(profit: int) -> void:
+	var text := tr("SHOWROOM_PROFIT") % MoneyFormat.short(profit) if profit >= 0 \
+			else tr("CAR_LOSS") % MoneyFormat.short(-profit)
+	UIKit.label(_column, text, 36, true).add_theme_color_override("font_color",
+			Color(0.1, 0.5, 0.15) if profit >= 0 else Color(0.8, 0.1, 0.1))
+
+
+## Bán nhanh luôn rẻ hơn khách lẻ nhiều nên phải bấm hai lần.
+func _quick_sell() -> void:
+	if _confirm_quick:
+		_sell(true)
+		return
+	_confirm_quick = true
+	_rebuild.call_deferred()
 
 
 ## Xe "thở" nhẹ cho sinh động.

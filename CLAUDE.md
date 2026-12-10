@@ -7,7 +7,8 @@
 - Góc nhìn: **top-down 2D** cho MVP (không isometric)
 - Hình ảnh: MVP chạy bằng placeholder; sau đó thay bằng bộ CC0 (Kenney.nl) hoặc tự vẽ; ghi nguồn trong `assets/CREDITS.md`
 - Kim cương (premium): mua slot gara/trưng bày sớm, tăng tốc sửa xe tức thì, thưởng nhiệm vụ/thành tựu. Không bán bằng tiền thật
-- **Game không có quảng cáo** (kể cả sau này). Nút "x2" ở popup offline, làm mới chợ và cửa hàng: **bấm miễn phí** (thưởng ngay)
+- **Game không có quảng cáo** (kể cả sau này). Làm mới chợ và nhận kim cương ở cửa hàng: **bấm miễn phí**
+- **Không có tiền miễn phí** (chốt 2026-12-10): bỏ nút nhận tiền và nút "x2" offline; tiền chỉ đến từ kinh doanh và thưởng nhiệm vụ/thành tựu. Không có tiền thụ động khi vắng mặt; kim cương miễn phí 4 giờ một lần
 - Tên game tạm: "Salon Xe Cũ" (đổi được trong `project.godot` và l10n)
 - **Ngoài MVP:** sự kiện ngẫu nhiên, prestige/chi nhánh, độ xe (mods), cloud save, tiếng Anh
 
@@ -47,7 +48,7 @@ Cảm giác chính: mua rẻ bán đắt, thấy xe cũ nát biến thành xe đ
 | `staff.tscn` | Thợ máy, thợ rửa xe, nhân viên bán hàng, môi giới: thuê, nâng cấp |
 | `quests.tscn` | Nhiệm vụ ngày/tuần, thành tựu, thưởng |
 | `settings.tscn` | Âm thanh, rung, xoá save, xuất/nhập save |
-| `popup_offline.tscn` | "Khi bạn vắng mặt": tiền kiếm được, nút x2 |
+| `popup_offline.tscn` | "Khi bạn vắng mặt": tiền kiếm được |
 
 Popup/màn hình đều là scene riêng, mở bằng `UIManager` (stack) kèm tween mở/đóng (scale + fade).
 
@@ -92,13 +93,14 @@ Giao tiếp giữa các phần bằng signal qua `EventBus` (vd `money_changed`,
 - Đơn vị tiền: VNĐ (`int`). `base_price` nhập theo giá xe cũ thực tế Việt Nam (vd Morning ~180 tr, Vios ~350 tr, Fortuner ~900 tr)
 - `market = base_price * (0.35 + 0.65*condition) * age_factor * km_factor * (1 + mods_bonus)`
   - `age_factor = max(0.5, 1 - 0.03*tuổi_xe)`, `km_factor = max(0.6, 1 - km/500000)`
-- Giá chợ rao: `market * randf_range(0.55, 0.85)`; xe có `hidden_defect` rẻ hơn nhưng có thể phát sinh chi phí sửa
+- Giá chợ rao: `market theo vẻ ngoài * randf_range(0.75, 0.98)`; `hidden_defect` không được trừ vào giá, chỉ lộ khi "Xem kỹ" hoặc sau khi mua
+- Hết xe và không đủ vốn: vay ngân hàng (lãi 10%, trả 20% mỗi lần bán)
 - Chi phí sửa 1 hạng mục: `cost = base_price * 0.65 * trọng_số * (target - current) * age_factor * km_factor * repair_cost_ratio`; thời gian = `cost / tốc_độ_thợ`
-  - `trọng_số` là hệ số của hạng mục trong công thức `condition`; `repair_cost_ratio = 0.5` (tiền sửa bằng nửa phần giá trị xe tăng thêm, nên sửa luôn có lãi)
-- Khách trả giá: `offer = market * randf_range(0.85, 1.15)`; nhân viên bán hàng nâng cận trên, danh tiếng tăng lượng khách
+  - `trọng_số` là hệ số của hạng mục trong công thức `condition`; `repair_cost_ratio = 0.7` (tiền sửa bằng 70% phần giá trị xe tăng thêm, nên sửa vẫn có lãi)
+- Khách trả giá: `offer = market * randf_range(0.82, 1.12)`; nhân viên bán hàng nâng cận trên, danh tiếng tăng lượng khách
 - Lãi kỳ vọng mỗi xe 10–35% sau sửa và độ; xe hiếm hoặc độ đúng xu hướng có thể tới 50%
 - Offline tối đa 8 giờ: thợ/nhân viên vẫn xử lý, tính theo `Time.get_unix_time_from_system()` trừ `last_exit_unix`
-- Mở rộng: chi phí tăng ~×1.6 mỗi bậc
+- Mở rộng: chi phí tăng ~×2.2 mỗi bậc
 - Kim cương: tăng tốc sửa xe = 1 kim cương / 10 phút còn lại; slot gara/trưng bày bổ sung mở bằng kim cương; nhiệm vụ ngày thưởng 1–5 kim cương
 - Mọi số lớn dùng `int` (64-bit đủ dùng), hiển thị rút gọn 1,2K / 3,4M / 5,6B
 
@@ -116,6 +118,22 @@ Giao tiếp giữa các phần bằng signal qua `EventBus` (vd `money_changed`,
 - Bộ sưu tập: đủ model một dòng xe nhận thưởng
 - Prestige (giai đoạn sau): mở chi nhánh thành phố khác, giữ bonus vĩnh viễn
 
+### 6b. Chặng phát triển (đã chốt 2026-12-10)
+
+1. **Bán dạo** (xong): chưa có gara, mua xe ở chợ là rao bán luôn ở bãi 2 chỗ; không sửa, không thuê người, không mặt bằng. Đủ 700 tr thì mở gara
+2. **Gara + nhân viên** (đã có): sửa xe, thuê và nâng cấp nhân viên, trả mặt bằng và lương
+3. **Quản lý**: quy mô đủ lớn thì nhân viên tự làm, người chơi chỉ duyệt đề xuất (mua xe, giá bán, nâng cấp)
+4. **Mở rộng**: mở thêm gara/chi nhánh, hoặc kinh doanh xe mới (đại lý)
+5. **Nhà máy ô tô**: nhiều tiền thì tự sản xuất xe
+
+Cả 5 chặng đã làm. Huy hiệu góc trái trên HUD là danh xưng, bấm để mở màn Lộ trình.
+
+- Quản lý (3 tỷ, cấp 10, đủ 3 loại nhân viên): trước đó nhân viên chỉ phụ, không tự làm
+- Chi nhánh (8/20/45 tỷ): lãi theo giờ và bán nhanh kiểu xe hợp khu vực
+- Đại lý xe mới (15 tỷ): tối đa 3 dòng, nhập lô 10 xe
+- Nhà máy (150 tỷ, cần đại lý và 2 chi nhánh): tối đa 3 mẫu tự thiết kế; mỗi ngày một kiểu dáng được chuộng
+- Đích: bán 500 xe của hãng mình → "Tập đoàn". Số liệu ở `data/balance.json`, logic ở `scripts/systems/business_system.gd`
+
 ## 7. UI/UX và "juice" (điểm làm game giống bản gốc)
 
 - Portrait, một tay chơi được, nút to, viền dày, bo góc, đồ hoạ cartoon màu tươi
@@ -131,9 +149,9 @@ Giao tiếp giữa các phần bằng signal qua `EventBus` (vd `money_changed`,
 
 Bám theo ảnh chụp màn hình tham chiếu về **bố cục, luồng và cảm giác**; phần hình vẽ vẫn tự tạo/CC0.
 
-- **Thanh HUD trên cùng, một hàng ngang:** huy hiệu VIP (trái) → ngôi sao cấp + % tiến độ cấp → tiền (icon xấp tiền, số, nút "+") → kim cương (icon, số, nút "+") → nút bánh răng cài đặt (phải)
+- **Thanh HUD trên cùng, một hàng ngang:** huy hiệu VIP (trái) → ngôi sao cấp + % tiến độ cấp → tiền (icon xấp tiền, số) → kim cương (icon, số, nút "+") → nút bánh răng cài đặt (phải)
 - Mỗi ô HUD là viên thuốc (pill) tối, bo tròn, chữ trắng đậm có viền, nút "+" vàng/xanh bo tròn
-- Nút "+" cạnh tiền/kim cương mở thẳng cửa hàng (ở bản cá nhân: nhận thưởng miễn phí)
+- Nút "+" cạnh kim cương mở thẳng cửa hàng (ở bản cá nhân: nhận miễn phí); ô tiền không có nút "+"
 - Nền salon sáng, màu bão hoà (cam, vàng, xanh lá, xám đường), bóng đổ mềm dưới xe
 - Nhân vật tỉ lệ người thật (không chibi), có viền, khách đi bộ trong salon, bong bóng biểu tượng "$" bay trên xe đã sẵn sàng bán
 - Biểu tượng "$" trong bong bóng hình giọt nước/ghim bản đồ nổi trên xe để chạm thu tiền
