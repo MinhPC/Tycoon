@@ -128,7 +128,8 @@ Giao tiếp giữa các phần bằng signal qua `EventBus` (vd `money_changed`,
 
 Cả 5 chặng đã làm. Huy hiệu góc trái trên HUD là danh xưng, bấm để mở màn Lộ trình.
 
-- Quản lý (3 tỷ, cấp 10, đủ 3 loại nhân viên): trước đó nhân viên chỉ phụ, không tự làm
+- Quản lý (3 tỷ, cấp 10, đủ 3 loại nhân viên): trước đó nhân viên chỉ phụ, không tự làm, và lúc vắng mặt chỉ tính mặt bằng, không tính lương
+- Chỉ gợi ý mở gara khi đủ giá mở cộng vốn mua xe (`garage.reserve`)
 - Chi nhánh (8/20/45 tỷ): lãi theo giờ và bán nhanh kiểu xe hợp khu vực
 - Đại lý xe mới (15 tỷ): tối đa 3 dòng, nhập lô 10 xe
 - Nhà máy (150 tỷ, cần đại lý và 2 chi nhánh): tối đa 3 mẫu tự thiết kế; mỗi ngày một kiểu dáng được chuộng

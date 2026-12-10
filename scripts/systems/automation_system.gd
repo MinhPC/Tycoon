@@ -1,7 +1,7 @@
 class_name AutomationSystem
 ## Nhân viên tự làm việc: môi giới mua xe, thợ sửa, bán hàng trưng bày và chốt giá tốt.
 ## Dùng chung cho lúc đang chơi và lúc vắng mặt, thời gian truyền vào qua `now`.
-## `env`: {"models", "balance", "staff", "year", "rng"}.
+## `env`: {"models", "balance", "staff", "year", "rng"}, thêm "away" khi tính lúc vắng mặt.
 ## Tiền cộng/trừ ngay tại đây; kinh nghiệm và hiệu ứng do Economy lo.
 
 const PARTS: Array[String] = ["engine", "body", "interior", "tires", "paint"]
@@ -70,7 +70,7 @@ static func accept_deal(data: SaveData, balance: Dictionary) -> MarketSystem.Res
 static func step(data: SaveData, now: int, env: Dictionary,
 		report: Dictionary = empty_report()) -> Dictionary:
 	var owed := data.debt
-	var cost := CostSystem.tick(data, now, env["balance"], env["staff"])
+	var cost := CostSystem.tick(data, now, env["balance"], env["staff"], env.get("away", false))
 	report["costs"] += cost
 	report["repaid"] += owed + cost - data.debt
 	report["repaired"].append_array(RepairSystem.finish_due(data, now))

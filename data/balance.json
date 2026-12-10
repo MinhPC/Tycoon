@@ -55,7 +55,7 @@
 		{"level": 20, "name": "ZONE_LUXURY", "color": "#ecdcf7"}
 	],
 	"start": {"money": 300000000, "gems": 20, "garage_slots": 0, "showroom_slots": 2},
-	"garage": {"open_cost": 700000000, "open_slots": 2},
+	"garage": {"open_cost": 700000000, "open_slots": 2, "reserve": 150000000},
 	"free_reward": {"gems": 5, "cooldown_seconds": 14400},
 	"manager": {"cost": 3000000000, "level": 10, "staff_types": 3, "salary": 30000000,
 		"upgrade_money_ratio": 3, "snooze_seconds": 3600},

@@ -22,9 +22,11 @@ static func salaries_per_hour(data: SaveData, config: Dictionary) -> int:
 
 
 ## Tiền phải trả cho một kỳ.
-static func period_cost(data: SaveData, balance: Dictionary, config: Dictionary) -> int:
+static func period_cost(data: SaveData, balance: Dictionary, config: Dictionary,
+		away: bool = false) -> int:
 	var hourly := rent_per_hour(data, balance)
-	if data.debt <= 0:
+	# Chưa có quản lý thì lúc vắng mặt không ai làm việc, nên không tính lương.
+	if data.debt <= 0 and (data.manager or not away):
 		hourly += salaries_per_hour(data, config)
 		if data.manager:
 			hourly += int(balance["manager"]["salary"])
@@ -32,7 +34,8 @@ static func period_cost(data: SaveData, balance: Dictionary, config: Dictionary)
 
 
 ## Trả nợ cũ khi có tiền, rồi thu các kỳ đã đến hạn. Trả về tổng chi phí phát sinh.
-static func tick(data: SaveData, now: int, balance: Dictionary, config: Dictionary) -> int:
+static func tick(data: SaveData, now: int, balance: Dictionary, config: Dictionary,
+		away: bool = false) -> int:
 	_repay(data)
 	var period := int(balance["costs"]["period_seconds"])
 	# Game mới, hoặc vắng quá lâu: tính từ bây giờ, không truy thu.
@@ -42,7 +45,7 @@ static func tick(data: SaveData, now: int, balance: Dictionary, config: Dictiona
 	data.next_cost_unix = mini(data.next_cost_unix, now + period)
 	var total := 0
 	while now >= data.next_cost_unix:
-		var cost := period_cost(data, balance, config)
+		var cost := period_cost(data, balance, config, away)
 		data.debt += cost
 		total += cost
 		_repay(data)

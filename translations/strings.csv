@@ -259,3 +259,5 @@ INBOX_UPGRADE,Quản lý đề xuất nâng cấp
 INBOX_LATER,Để sau
 INBOX_APPROVE,Duyệt
 HINT_ADVANCE,Đủ điều kiện lên đời! Bấm danh xưng góc trái
+OFFLINE_NET,Tiền thay đổi
+GARAGE_OPEN_WARNING,"Mở xong chỉ còn %s, không còn xe để bán. Nên gom thêm vốn."

@@ -26,6 +26,11 @@ func _add_opening() -> void:
 	var info := UIKit.label(body, tr("GARAGE_OPEN_INFO")
 			% int(Economy.balance["garage"]["open_slots"]), 32, true)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if ProgressionSystem.garage_leaves_broke(GameState.data, Economy.balance):
+		var left := GameState.data.money - Economy.garage_open_cost()
+		var warning := UIKit.label(body, tr("GARAGE_OPEN_WARNING") % MoneyFormat.short(left), 32, true)
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warning.add_theme_color_override("font_color", Color(0.8, 0.1, 0.1))
 	add_button(tr("SLOT_BUY_MONEY") % MoneyFormat.short(Economy.garage_open_cost()), _open)
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
 

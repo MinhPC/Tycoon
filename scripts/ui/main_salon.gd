@@ -171,7 +171,7 @@ func _add_hint() -> void:
 func _refresh_guide() -> void:
 	var data := GameState.data
 	var action := GuideSystem.next_action(data, Economy.claimable_quests(),
-			Economy.garage_open_cost(), Economy.can_borrow())
+			ProgressionSystem.garage_ready_money(Economy.balance), Economy.can_borrow())
 	_loan.visible = Economy.can_borrow()
 	_loan.text = tr("MAIN_LOAN") % MoneyFormat.short(int(Economy.balance["loan"]["amount"]))
 	var step := GuideSystem.tutorial_step(data)

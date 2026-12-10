@@ -1,7 +1,7 @@
 extends GamePopup
 ## "Khi bạn vắng mặt": tổng kết phần đã cộng.
 
-## {"seconds", "business", "repairs", "sales", "sales_income", "bought", "spent", "pending", "costs", "debt"}
+## {"seconds", "business", "net", "repairs", "sales", "sales_income", "bought", "spent", "pending", "costs", "debt"}
 var report: Dictionary = {}
 
 
@@ -13,10 +13,13 @@ func _ready() -> void:
 	@warning_ignore("integer_division")
 	var minutes := seconds % 3600 / 60
 	UIKit.label(body, tr("OFFLINE_TIME") % [hours, minutes], 34, true)
-	var earned: int = report["business"] + report["sales_income"]
-	if earned > 0:
-		UIKit.label(body, "+" + MoneyFormat.short(earned), 90, true) \
-				.add_theme_color_override("font_color", Color(0.1, 0.55, 0.15))
+	# Số to là tiền thực thêm (hoặc bớt) sau khi trừ mua, sửa, chi phí và trả nợ.
+	var net: int = report["net"]
+	if net != 0:
+		UIKit.label(body, ("+" if net > 0 else "") + MoneyFormat.short(net), 90, true) \
+				.add_theme_color_override("font_color",
+				Color(0.1, 0.55, 0.15) if net > 0 else Color(0.8, 0.1, 0.1))
+		UIKit.label(body, tr("OFFLINE_NET"), 30, true)
 	if report["business"] > 0:
 		UIKit.label(body, tr("OFFLINE_BUSINESS") % MoneyFormat.short(report["business"]), 36, true)
 	if report["bought"] > 0:

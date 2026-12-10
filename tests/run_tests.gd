@@ -782,6 +782,27 @@ func _test_costs() -> void:
 	StaffSystem.dismiss(data, "mechanic")
 	_check(CostSystem.salaries_per_hour(data, config) == 0, "cho nghỉ hết lương")
 
+	var away := _garage_game()
+	away.staff = {"mechanic": 2}
+	var rent_only := roundi(CostSystem.rent_per_hour(away, _balance) * period / 3600.0)
+	_check(CostSystem.period_cost(away, _balance, config, true) == rent_only,
+			"vắng mặt chưa có quản lý chỉ tính mặt bằng")
+	_check(CostSystem.period_cost(away, _balance, config) > rent_only, "đang chơi vẫn tính lương")
+	away.next_cost_unix = now
+	var report := AutomationSystem.step(away, now, {"balance": _balance, "staff": config,
+			"models": {}, "year": 2026, "rng": RandomNumberGenerator.new(), "away": true})
+	_check(report["costs"] == rent_only, "tính lúc vắng mặt bỏ lương")
+	away.manager = true
+	_check(CostSystem.period_cost(away, _balance, config, true)
+			== CostSystem.period_cost(away, _balance, config), "có quản lý thì vắng vẫn trả lương")
+
+	var street := SaveData.new_game(_balance)
+	var open_cost := int(_balance["garage"]["open_cost"])
+	street.money = open_cost
+	_check(ProgressionSystem.garage_leaves_broke(street, _balance), "mở gara là hết vốn")
+	street.money = ProgressionSystem.garage_ready_money(_balance)
+	_check(not ProgressionSystem.garage_leaves_broke(street, _balance), "còn dư vốn")
+
 
 func _test_achievements() -> void:
 	var config := DataLoader.load_json("res://data/achievements.json")

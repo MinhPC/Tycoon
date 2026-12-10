@@ -554,6 +554,7 @@ func collect_offline() -> Dictionary:
 		finish_due_repairs()
 		return {}
 	var report := {"seconds": seconds}
+	var money_before := GameState.data.money
 	report["business"] = run_business()["income"]
 	var work := _work_while_away(seconds)
 	report["repairs"] = work["repaired"].size()
@@ -566,6 +567,7 @@ func collect_offline() -> Dictionary:
 		report["sales_income"] += sale["price"]
 	_apply_staff_work(work, false)
 	report["repairs"] += finish_due_repairs()
+	report["net"] = GameState.data.money - money_before
 	report["pending"] = AutomationSystem.pending_count(GameState.data)
 	report["debt"] = GameState.data.debt
 	SaveManager.save_game()
@@ -581,6 +583,7 @@ func collect_offline() -> Dictionary:
 func _work_while_away(seconds: int) -> Dictionary:
 	var work := AutomationSystem.empty_report()
 	var env := _staff_env()
+	env["away"] = true
 	var step := int(balance["auto"]["offline_step_seconds"])
 	var now := now_unix()
 	for time in range(now - seconds, now + 1, step):

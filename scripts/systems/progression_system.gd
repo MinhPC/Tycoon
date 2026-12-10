@@ -9,6 +9,18 @@ static func has_garage(data: SaveData) -> bool:
 	return data.garage_slots > 0
 
 
+## Số tiền nên có để mở gara mà vẫn còn vốn mua xe.
+static func garage_ready_money(balance: Dictionary) -> int:
+	return int(balance["garage"]["open_cost"]) + int(balance["garage"]["reserve"])
+
+
+## Mở lúc này thì hết sạch cả vốn lẫn xe để bán.
+static func garage_leaves_broke(data: SaveData, balance: Dictionary) -> bool:
+	var cost := int(balance["garage"]["open_cost"])
+	return (data.cars.is_empty() and data.money >= cost
+			and data.money < garage_ready_money(balance))
+
+
 static func open_garage(data: SaveData, balance: Dictionary) -> Result:
 	if has_garage(data):
 		return Result.MAXED
