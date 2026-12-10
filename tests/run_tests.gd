@@ -26,6 +26,9 @@ func _init() -> void:
 	_test_customers()
 	_test_sell()
 	_test_slots()
+	_test_quests()
+	_test_offline()
+	_test_guide()
 	SaveStore.delete(SAVE_PATH)
 	print("%d kiểm tra, %d lỗi" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -348,3 +351,58 @@ func _test_slots() -> void:
 			and ProgressionSystem.zone(12, _balance)["name"] == "ZONE_FLOORS", "khu theo cấp")
 	_check(ProgressionSystem.models_unlocked_at(2, CarCatalog.load_models()).size() == 1,
 			"xe mở ở cấp 2")
+
+
+func _test_quests() -> void:
+	var config := DataLoader.load_json("res://data/quests.json")
+	var data := SaveData.new_game(_balance)
+	data.add_stat("sold", 5)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	_check(QuestSystem.refresh(data, 100, config, rng), "nhận nhiệm vụ mới")
+	_check(not QuestSystem.refresh(data, 100, config, rng), "cùng ngày không đổi")
+	var items := QuestSystem.list(data, config)
+	_check(items.size() == 5 and QuestSystem.claimable_count(data, config) == 0,
+			"3 ngày + 2 tuần, chưa xong cái nào")
+	var quest: Dictionary = items[0]["quest"]
+	_check(QuestSystem.claim(data, config, "daily", quest["id"]).is_empty(), "chưa đủ chưa nhận")
+	data.add_stat(quest["stat"], int(quest["target"]))
+	_check(not QuestSystem.claim(data, config, "daily", quest["id"]).is_empty(), "nhận thưởng")
+	_check(QuestSystem.claim(data, config, "daily", quest["id"]).is_empty(), "không nhận hai lần")
+	var loaded := SaveData.from_dict(
+			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
+	_check(not QuestSystem.refresh(loaded, 100, config, rng), "lưu được nhiệm vụ")
+	var weekly: Array = data.quests["weekly"]["entries"].duplicate(true)
+	QuestSystem.refresh(data, 101, config, rng)
+	_check(data.quests["daily"]["period"] == 101 and data.quests["weekly"]["entries"] == weekly,
+			"sang ngày chỉ đổi nhiệm vụ ngày")
+	_check(QuestSystem.week_of(3) + 1 == QuestSystem.week_of(4), "tuần mới từ thứ Hai")
+
+
+func _test_offline() -> void:
+	_check(OfflineCalc.compute(0, 10_000, 1, _balance).is_empty(), "game mới")
+	_check(OfflineCalc.compute(1000, 1030, 1, _balance).is_empty(), "vắng quá ngắn")
+	_check(OfflineCalc.compute(5000, 1000, 1, _balance).is_empty(), "đồng hồ vặn lùi")
+	_check(OfflineCalc.compute(1000, 4600, 2, _balance)["income"] == 6_000_000, "một giờ cấp 2")
+	_check(OfflineCalc.compute(1000, 1_000_000, 1, _balance)["seconds"] == 28800, "tối đa 8 giờ")
+
+
+func _test_guide() -> void:
+	var data := SaveData.new_game(_balance)
+	_check(GuideSystem.tutorial_step(data) == 1
+			and GuideSystem.next_action(data, 0) == GuideSystem.Action.BUY, "bước mua")
+	var car := _showroom_car(data, "g")
+	_check(GuideSystem.next_action(data, 0) == GuideSystem.Action.REPAIR, "bước sửa")
+	data.add_stat("repairs")
+	_check(GuideSystem.next_action(data, 0) == GuideSystem.Action.LIST, "bước trưng bày")
+	CustomerSystem.list_car(data, "g", 0, _balance)
+	_check(GuideSystem.next_action(data, 0) == GuideSystem.Action.WAIT, "chờ khách")
+	car.offer = 1
+	_check(GuideSystem.tutorial_step(data) == 4
+			and GuideSystem.next_action(data, 0) == GuideSystem.Action.SELL, "bước bán")
+	CustomerSystem.sell(data, "g", 1)
+	_check(GuideSystem.tutorial_step(data) == 5
+			and GuideSystem.next_action(data, 1) == GuideSystem.Action.CLAIM, "bước nhận thưởng")
+	data.add_stat("claimed")
+	_check(GuideSystem.tutorial_step(data) == 0
+			and GuideSystem.next_action(data, 0) == GuideSystem.Action.BUY, "hết hướng dẫn")

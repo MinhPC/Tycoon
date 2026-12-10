@@ -71,3 +71,5 @@ func _add_card(car: CarInstance) -> void:
 	var sell := UIKit.button(buttons, tr("CAR_SELL"),
 			func() -> void: Economy.sell_to_customer(car.uid))
 	sell.disabled = car.offer <= 0
+	if car.offer > 0 and GuideSystem.tutorial_step(GameState.data) == 4:
+		UIKit.pulse(sell)

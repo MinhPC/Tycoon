@@ -5,6 +5,8 @@ var balance: Dictionary = {}
 ## id -> CarModel
 var models: Dictionary = {}
 
+var quest_config: Dictionary = {}
+
 var _rng := RandomNumberGenerator.new()
 
 
@@ -12,6 +14,7 @@ func _ready() -> void:
 	balance = DataLoader.load_json("res://data/balance.json")
 	models = CarCatalog.load_models()
 	_rng.randomize()
+	quest_config = DataLoader.load_json("res://data/quests.json")
 	var timer := Timer.new()
 	timer.autostart = true
 	timer.timeout.connect(_tick)
@@ -19,6 +22,7 @@ func _ready() -> void:
 
 
 func _tick() -> void:
+	refresh_quests()
 	finish_due_repairs()
 	tick_customers()
 
@@ -182,16 +186,18 @@ func speed_up_repair(uid: String) -> RepairSystem.Result:
 	return result
 
 
-func finish_due_repairs() -> void:
+## Trả về số hạng mục vừa sửa xong.
+func finish_due_repairs() -> int:
 	var done := RepairSystem.finish_due(GameState.data, now_unix())
 	if done.is_empty():
-		return
+		return 0
 	for job in done:
 		_on_repaired()
 	SaveManager.save_game()
 	for job in done:
 		EventBus.repair_done.emit(job["uid"], job["part"])
 	EventBus.cars_changed.emit()
+	return done.size()
 
 
 func _on_repaired() -> void:
@@ -277,3 +283,44 @@ func buy_slot(kind: String, with_gems: bool) -> ProgressionSystem.Result:
 		EventBus.gems_changed.emit(GameState.data.gems)
 		EventBus.cars_changed.emit()
 	return result
+
+
+## Số ngày kể từ 1/1/1970 theo giờ máy.
+func local_day() -> int:
+	var bias := int(Time.get_time_zone_from_system()["bias"])
+	return floori((now_unix() + bias * 60) / 86400.0)
+
+
+func refresh_quests() -> void:
+	if QuestSystem.refresh(GameState.data, local_day(), quest_config, _rng):
+		SaveManager.save_game()
+		EventBus.quests_changed.emit()
+
+
+func claim_quest(scope: String, id: String) -> bool:
+	var reward := QuestSystem.claim(GameState.data, quest_config, scope, id)
+	if reward.is_empty():
+		return false
+	add_money(int(reward["money"]))
+	add_gems(int(reward["gems"]))
+	add_xp(int(reward["xp"]))
+	SaveManager.save_game()
+	EventBus.quests_changed.emit()
+	return true
+
+
+func claimable_quests() -> int:
+	return QuestSystem.claimable_count(GameState.data, quest_config)
+
+
+## Tính phần vắng mặt và cộng tiền ngay. Trả về {} nếu không có gì để báo.
+func collect_offline() -> Dictionary:
+	var report := OfflineCalc.compute(GameState.data.last_exit_unix, now_unix(),
+			GameState.data.level, balance)
+	var repairs := finish_due_repairs()
+	if report.is_empty():
+		return {}
+	report["repairs"] = repairs
+	add_money(report["income"])
+	SaveManager.save_game()
+	return report

@@ -25,6 +25,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		EventBus.app_resumed.emit()
 
 
 func load_game() -> void:

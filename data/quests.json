@@ -1,0 +1,18 @@
+{
+	"daily_count": 3,
+	"weekly_count": 2,
+	"daily": [
+		{"id": "d_buy", "stat": "bought", "target": 2, "money": 5000000, "gems": 1, "xp": 20},
+		{"id": "d_repair", "stat": "repairs", "target": 5, "money": 8000000, "gems": 2, "xp": 30},
+		{"id": "d_sell", "stat": "sold", "target": 3, "money": 10000000, "gems": 3, "xp": 50},
+		{"id": "d_profit", "stat": "profit", "target": 100000000, "money": 10000000, "gems": 3, "xp": 50},
+		{"id": "d_sell_one", "stat": "sold", "target": 1, "money": 3000000, "gems": 1, "xp": 15},
+		{"id": "d_repair_big", "stat": "repairs", "target": 10, "money": 15000000, "gems": 5, "xp": 60}
+	],
+	"weekly": [
+		{"id": "w_sell", "stat": "sold", "target": 20, "money": 50000000, "gems": 10, "xp": 300},
+		{"id": "w_repair", "stat": "repairs", "target": 40, "money": 40000000, "gems": 8, "xp": 250},
+		{"id": "w_profit", "stat": "profit", "target": 1000000000, "money": 80000000, "gems": 15, "xp": 400},
+		{"id": "w_buy", "stat": "bought", "target": 20, "money": 30000000, "gems": 8, "xp": 200}
+	]
+}

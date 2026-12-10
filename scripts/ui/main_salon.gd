@@ -8,6 +8,17 @@ const SHOWROOM_SCENE := preload("res://scenes/showroom.tscn")
 const DETAIL_SCENE := preload("res://scenes/car_detail.tscn")
 const SLOT_SCENE := preload("res://scenes/slot_shop.tscn")
 const LEVEL_SCENE := preload("res://scenes/level_up.tscn")
+const QUESTS_SCENE := preload("res://scenes/quests.tscn")
+const OFFLINE_SCENE := preload("res://scenes/popup_offline.tscn")
+
+## Nút dưới cùng cần chỉ tới cho từng việc.
+const ACTION_BUTTONS := {
+	GuideSystem.Action.BUY: "MAIN_MARKET",
+	GuideSystem.Action.REPAIR: "MAIN_GARAGE",
+	GuideSystem.Action.LIST: "MAIN_GARAGE",
+	GuideSystem.Action.SELL: "MAIN_SHOWROOM",
+	GuideSystem.Action.CLAIM: "MAIN_QUESTS",
+}
 
 ## [khoá dịch, vùng theo tỉ lệ màn hình, màu]
 const AREAS: Array = [
@@ -27,6 +38,9 @@ var _actions: HBoxContainer
 var _buttons: Dictionary = {}
 var _world: Control
 var _showroom_style: StyleBoxFlat
+var _hint: Label
+var _hint_pill: PanelContainer
+var _arrow: GuideArrow
 
 
 func _ready() -> void:
@@ -40,6 +54,10 @@ func _ready() -> void:
 	_garage_grid = _add_grid(Rect2(0.43, 0.13, 0.53, 0.235), 3)
 	_showroom_grid = _add_grid(Rect2(0.04, 0.42, 0.92, 0.275), 4)
 
+	var ambient := Ambient.new()
+	_place(ambient, Rect2(0, 0, 1, 1))
+	add_child(ambient)
+
 	_world = Control.new()
 	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_world.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -52,7 +70,9 @@ func _ready() -> void:
 	_add_action_button("MAIN_MARKET", MARKET_SCENE)
 	_add_action_button("MAIN_GARAGE", GARAGE_SCENE)
 	_add_action_button("MAIN_SHOWROOM", SHOWROOM_SCENE)
+	_add_action_button("MAIN_QUESTS", QUESTS_SCENE)
 
+	_add_hint()
 	add_child(HUD_SCENE.instantiate())
 
 	EventBus.cars_changed.connect(_refresh)
@@ -61,7 +81,46 @@ func _ready() -> void:
 	EventBus.repair_done.connect(_on_repair_done)
 	EventBus.car_sold.connect(_on_car_sold)
 	EventBus.level_up.connect(_on_level_up)
+	EventBus.quests_changed.connect(_refresh_guide)
+	EventBus.money_changed.connect(func(_value: int) -> void: _refresh_guide())
+	EventBus.app_resumed.connect(_welcome_back)
+	Economy.refresh_quests()
 	_refresh()
+	_welcome_back.call_deferred()
+
+
+func _welcome_back() -> void:
+	var report := Economy.collect_offline()
+	if not report.is_empty():
+		UIManager.open(OFFLINE_SCENE, func(popup: Control) -> void: popup.report = report)
+
+
+func _add_hint() -> void:
+	_hint_pill = PanelContainer.new()
+	_hint_pill.theme_type_variation = &"HudPill"
+	_hint_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_hint_pill, Rect2(0.05, 0.803, 0.9, 0.045))
+	add_child(_hint_pill)
+	_hint = UIKit.label(_hint_pill, "", 32, true)
+	_hint.theme_type_variation = &"HudLabel"
+	_hint.add_theme_font_size_override("font_size", 32)
+	_arrow = GuideArrow.new()
+	add_child(_arrow)
+
+
+func _refresh_guide() -> void:
+	var data := GameState.data
+	var action := GuideSystem.next_action(data, Economy.claimable_quests())
+	var step := GuideSystem.tutorial_step(data)
+	var key: String = GuideSystem.Action.keys()[action]
+	_hint_pill.visible = action != GuideSystem.Action.NONE
+	_hint.text = tr("HINT_" + key)
+	if step > 0:
+		_hint.text = "%d/%d · %s" % [step, GuideSystem.TUTORIAL_STEPS, _hint.text]
+	_arrow.target = _buttons.get(ACTION_BUTTONS.get(action, ""))
+	var claimable := Economy.claimable_quests()
+	_buttons["MAIN_QUESTS"].text = tr("MAIN_QUESTS") if claimable == 0 \
+			else "%s (%d)" % [tr("MAIN_QUESTS"), claimable]
 
 
 func _add_area(key: String, rect: Rect2, color: Color) -> void:
@@ -83,7 +142,10 @@ func _add_area(key: String, rect: Rect2, color: Color) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER \
-			if key in ["AREA_OFFICE", "AREA_PARKING", "AREA_ROAD"] else VERTICAL_ALIGNMENT_TOP
+			if key == "AREA_OFFICE" else VERTICAL_ALIGNMENT_TOP
+	if key == "AREA_PARKING":
+		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	label.visible = key != "AREA_ROAD"
 	block.add_child(label)
 	_titles[key] = label
 
@@ -119,6 +181,7 @@ func _refresh() -> void:
 	_showroom_style.bg_color = Color(zone["color"])
 	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr(zone["name"]),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM), data.showroom_slots]
+	_refresh_guide()
 
 
 func _fill_grid(grid: GridContainer, state: CarInstance.State, kind: String, slots: int,
@@ -135,6 +198,8 @@ func _fill_grid(grid: GridContainer, state: CarInstance.State, kind: String, slo
 		slot.pressed.connect(func() -> void: UIManager.open(DETAIL_SCENE,
 				func(popup: Control) -> void: popup.uid = uid))
 		grid.add_child(slot)
+		if not car.repair_part.is_empty():
+			slot.add_child(Smoke.create(slot_size / 2.0))
 		used += 1
 	for i in range(used, slots):
 		grid.add_child(SalonSlot.create(SalonSlot.Kind.EMPTY, slot_size))

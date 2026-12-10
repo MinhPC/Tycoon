@@ -13,3 +13,5 @@ signal offer_received(uid: String)
 signal repair_done(uid: String, part: String)
 ## Phát khi toàn bộ dữ liệu được nạp lại (mở game, xoá save).
 signal state_loaded
+signal quests_changed
+signal app_resumed

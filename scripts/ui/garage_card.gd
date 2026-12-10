@@ -44,6 +44,8 @@ func _ready() -> void:
 	var list_button := UIKit.button(actions, tr("CAR_LIST"),
 			func() -> void: list_requested.emit(car.uid), 90)
 	list_button.disabled = not car.repair_part.is_empty()
+	if not list_button.disabled and GuideSystem.tutorial_step(GameState.data) == 3:
+		UIKit.pulse(list_button)
 
 
 ## Cập nhật thanh tiến trình, không dựng lại thẻ để nút không bị mất khi đang bấm.
@@ -66,6 +68,8 @@ func _add_before_after(column: VBoxContainer, model: CarModel) -> void:
 	_add_side(row, car.as_bought(), paint, tr("GARAGE_BEFORE"))
 	_add_label(row, "→", 70).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_add_side(row, car, paint, tr("GARAGE_NOW"))
+	if not car.repair_part.is_empty():
+		row.get_child(-1).get_child(0).add_child(Smoke.create(Vector2(55, 90)))
 
 
 func _add_side(row: HBoxContainer, shown: CarInstance, paint: Color, title: String) -> void:
@@ -117,6 +121,9 @@ func _add_part_row(column: VBoxContainer, part: String) -> void:
 		button.add_theme_font_size_override("font_size", 30)
 		button.disabled = not car.repair_part.is_empty()
 		row.add_child(button)
+		if not button.disabled and GuideSystem.tutorial_step(GameState.data) == 2 \
+				and part == "engine":
+			UIKit.pulse(button)
 
 
 func _make_button(text: String, on_pressed: Callable) -> Button:

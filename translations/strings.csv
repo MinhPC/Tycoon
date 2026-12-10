@@ -87,3 +87,25 @@ LEVEL_TITLE,Lên cấp %d!
 LEVEL_GEMS,+%d kim cương
 LEVEL_NEW_CARS,Xe mới ở chợ: %s
 LEVEL_NEW_ZONE,Khu mới: %s
+MAIN_QUESTS,NHIỆM VỤ
+QUESTS_TITLE,Nhiệm vụ
+QUESTS_DAILY,Hôm nay
+QUESTS_WEEKLY,Tuần này
+QUEST_BOUGHT,Mua %s xe
+QUEST_REPAIRS,Sửa %s hạng mục
+QUEST_SOLD,Bán %s xe
+QUEST_PROFIT,Kiếm lãi %s
+QUEST_REWARD,Thưởng %s + %d kim cương
+QUEST_CLAIM,Nhận thưởng
+QUEST_CLAIMED,Đã nhận
+OFFLINE_TITLE,Khi bạn vắng mặt
+OFFLINE_TIME,Vắng %d giờ %d phút
+OFFLINE_REPAIRS,Thợ đã sửa xong %d hạng mục
+OFFLINE_DOUBLE,Nhận x2 (xem quảng cáo)
+HINT_NONE," "
+HINT_BUY,Ra Chợ xe mua một chiếc
+HINT_REPAIR,Vào Gara sửa xe
+HINT_LIST,Đưa xe lên sàn trưng bày
+HINT_SELL,Có khách trả giá! Bán thôi
+HINT_WAIT,Chờ một chút...
+HINT_CLAIM,Nhận thưởng nhiệm vụ

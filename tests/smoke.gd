@@ -55,6 +55,12 @@ func _run() -> void:
 	await _shot("11_len_cap")
 	UIManager.close_top()
 	await _shot("12_salon_cap_2")
+	GameState.data.add_stat("sold", 30)
+	await _popup("quests", "13_nhiem_vu")
+	GameState.data.last_exit_unix = Economy.now_unix() - 7200
+	EventBus.app_resumed.emit()
+	await _shot("14_offline")
+	UIManager.close_top()
 
 
 func _popup(scene: String, shot: String, setup: Callable = Callable()) -> void:

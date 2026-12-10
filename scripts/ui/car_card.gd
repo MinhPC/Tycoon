@@ -45,6 +45,8 @@ func _ready() -> void:
 		_add_button(buttons, tr("CAR_INSPECT") % MoneyFormat.short(Economy.inspect_fee(car)),
 				func() -> void: inspect_requested.emit(car.uid))
 	_add_button(buttons, tr("CAR_BUY"), func() -> void: buy_requested.emit(car.uid))
+	if GuideSystem.tutorial_step(GameState.data) == 1:
+		UIKit.pulse(buttons.get_child(-1))
 
 
 func _add_inspection(column: VBoxContainer) -> void:
