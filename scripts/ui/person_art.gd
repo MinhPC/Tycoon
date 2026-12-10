@@ -33,9 +33,10 @@ static func random_look(index: int) -> Dictionary:
 static func draw(canvas: CanvasItem, who: Shopper) -> void:
 	var look: Dictionary = who.look
 	var scale: float = HEIGHT_SCALE * look["height"]
-	# Bóng dưới chân.
-	canvas.draw_set_transform(who.pos, 0.0, Vector2(scale, scale * 0.28))
-	canvas.draw_circle(Vector2.ZERO, 17.0, Color(0, 0, 0, 0.22))
+	# Bóng dưới chân (người ngồi sau bàn thì không có).
+	if who.pose != "sit":
+		canvas.draw_set_transform(who.pos, 0.0, Vector2(scale, scale * 0.28))
+		canvas.draw_circle(Vector2.ZERO, 17.0, Color(0, 0, 0, 0.22))
 	var flip := who.facing if who.view == "side" else 1.0
 	canvas.draw_set_transform(who.pos, 0.0, Vector2(scale * flip, scale))
 	if who.view == "side":
@@ -114,22 +115,26 @@ static func _draw_straight(canvas: CanvasItem, who: Shopper) -> void:
 	var shirt: Color = look["shirt"]
 	var pants: Color = look["pants"]
 	var back := who.view == "back"
-	var step := sin(who.phase)
-	var lift := Vector2(0, -absf(cos(who.phase)) * 2.0)
+	# Ngồi thì chỉ vẽ nửa trên, thở nhẹ.
+	var sitting := who.pose == "sit"
+	var step := 0.0 if sitting else sin(who.phase)
+	var lift := Vector2(0, sin(who.clock * 2.2) * 0.5 if sitting else -absf(cos(who.phase)) * 2.0)
 	for side: float in [-1.0, 1.0]:
-		# Chân đang bước thì nhấc lên.
-		var raise := maxf(0.0, step * side) * 6.0
-		var foot := Vector2(side * 5.0, -3.0 - raise)
-		_limb(canvas, [Vector2(side * 5.0, -48) + lift, Vector2(side * 5.0, -26 - raise * 0.5), foot],
-				6.0 if style == "long" else 7.5, skin if style == "long" else pants)
-		_limb(canvas, [foot, foot + Vector2(side * 1.5, 2)], 6.0, Color(0.2, 0.16, 0.15))
+		if not sitting:
+			# Chân đang bước thì nhấc lên.
+			var raise := maxf(0.0, step * side) * 6.0
+			var foot := Vector2(side * 5.0, -3.0 - raise)
+			_limb(canvas, [Vector2(side * 5.0, -48) + lift,
+					Vector2(side * 5.0, -26 - raise * 0.5), foot],
+					6.0 if style == "long" else 7.5, skin if style == "long" else pants)
+			_limb(canvas, [foot, foot + Vector2(side * 1.5, 2)], 6.0, Color(0.2, 0.16, 0.15))
 		var swing := step * side * 3.0
 		var elbow := Vector2(side * 14.0, -62 - swing) + lift
 		var hand := Vector2(side * 14.5, -49 - swing * 1.8) + lift
 		_limb(canvas, [elbow, hand], 4.2, skin)
 		_limb(canvas, [Vector2(side * 10.0, -76) + lift, elbow], 6.2, shirt.darkened(0.1))
 		canvas.draw_circle(hand, 2.8, skin)
-	if style == "long":
+	if style == "long" and not sitting:
 		_shape(canvas, [Vector2(-10, -54), Vector2(10, -54), Vector2(15, -31), Vector2(-15, -31)],
 				lift, pants)
 	_shape(canvas, [Vector2(-9, -48), Vector2(9, -48), Vector2(9, -62), Vector2(12, -76),

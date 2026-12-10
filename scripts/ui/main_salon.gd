@@ -39,6 +39,8 @@ var _actions: HBoxContainer
 var _buttons: Dictionary = {}
 var _world: Control
 var _showroom_art: AreaArt
+## khoá dịch -> hình nền khu.
+var _blocks: Dictionary = {}
 var _hint: Label
 var _hint_pill: PanelContainer
 var _arrow: GuideArrow
@@ -53,6 +55,13 @@ func _ready() -> void:
 		_add_area(area[0], area[1])
 	_garage_grid = _add_grid(Rect2(0.43, 0.13, 0.53, 0.235), 3)
 	_showroom_grid = _add_grid(Rect2(0.04, 0.42, 0.92, 0.275), 4)
+
+	var crew := Crew.new()
+	crew.office = _blocks["AREA_OFFICE"]
+	crew.garage = _blocks["AREA_GARAGE"]
+	crew.repair_spots = _repairing_cars.bind(crew)
+	_place(crew, Rect2(0, 0, 1, 1))
+	add_child(crew)
 
 	var ambient := Ambient.new()
 	ambient.car_spots = _showroom_cars.bind(ambient)
@@ -127,6 +136,7 @@ func _refresh_guide() -> void:
 
 func _add_area(key: String, rect: Rect2) -> void:
 	var block := AreaArt.create(key)
+	_blocks[key] = block
 	if key == "AREA_SHOWROOM":
 		_showroom_art = block
 	_place(block, rect)
@@ -175,6 +185,15 @@ func _showroom_cars(ambient: Control) -> Array:
 	return cars
 
 
+## Vị trí các xe đang sửa, để thợ tới làm.
+func _repairing_cars(crew: Control) -> Array:
+	var spots: Array = []
+	for slot in _garage_grid.get_children():
+		if slot.has_meta("repairing") and not slot.is_queued_for_deletion():
+			spots.append(slot.get_global_rect().get_center() - crew.global_position)
+	return spots
+
+
 func _add_action_button(key: String, scene: PackedScene) -> void:
 	var button := UIKit.button(_actions, tr(key), func() -> void: UIManager.open(scene), 0)
 	button.add_theme_font_size_override("font_size", 28)
@@ -213,6 +232,7 @@ func _fill_grid(grid: GridContainer, state: CarInstance.State, kind: String, slo
 		grid.add_child(slot)
 		if not car.repair_part.is_empty():
 			slot.add_child(Smoke.create(slot_size / 2.0))
+			slot.set_meta("repairing", true)
 		used += 1
 	for i in range(used, slots):
 		grid.add_child(SalonSlot.create(SalonSlot.Kind.EMPTY, slot_size))

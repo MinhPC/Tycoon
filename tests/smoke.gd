@@ -38,6 +38,7 @@ func _run() -> void:
 	var first: CarInstance = GameState.data.cars[0]
 	Economy.start_repair(first.uid, "engine")
 	await _popup("garage", "03_gara")
+	await _shot("03b_salon_tho_sua", 4.0)
 	Economy.speed_up_repair(first.uid)
 	Economy.list_car(first.uid)
 	first.next_offer_unix = 0

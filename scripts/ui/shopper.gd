@@ -29,6 +29,12 @@ func wait(seconds: float, wait_pose: String, face: float = 0.0, icon: String = "
 	_steps.append({"time": seconds, "pose": wait_pose, "face": face, "bubble": icon})
 
 
+## Bỏ kế hoạch đang làm.
+func stop() -> void:
+	_steps.clear()
+	bubble = ""
+
+
 func is_done() -> bool:
 	return _steps.is_empty()
 
