@@ -671,7 +671,8 @@ func _test_automation() -> void:
 	for time in range(now + 20, now + 7200, 10):
 		AutomationSystem.step(data, time, env, work)
 	_check(not work["sold"].is_empty(), "tự trưng bày và bán")
-	_check(work["bought"].size() <= 4, "số xe mua bị giới hạn theo thời gian")
+	_check(work["bought"].size() <= ceili(7200.0 / AutomationSystem.buy_cooldown(data, _balance)),
+			"số xe mua bị giới hạn theo thời gian")
 	_check(data.money >= 0, "không âm tiền")
 
 	var poor := _garage_game()

@@ -84,7 +84,7 @@
 		"offline_step_seconds": 10,
 		"ask_ratio": 0.95,
 		"ask_wait_seconds": 600,
-		"buy_cooldown_seconds": 1800,
+		"buy_cooldown_seconds": 900,
 		"buy_speedup_per_level": 0.25,
 		"default_budget": 0.5,
 		"budget_choices": [0.25, 0.5, 1.0]
