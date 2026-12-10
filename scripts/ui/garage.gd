@@ -4,7 +4,12 @@ extends GamePopup
 const CARD_SCENE := preload("res://scenes/components/garage_card.tscn")
 const DETAIL_SCENE := preload("res://scenes/car_detail.tscn")
 
+## Thời gian chiếu cảnh "đã xong" (giây).
+const CELEBRATE_SECONDS := 2.5
+
 var _list: VBoxContainer
+## uid -> hạng mục vừa sửa xong.
+var _just_done := {}
 
 
 func _ready() -> void:
@@ -28,6 +33,7 @@ func _ready() -> void:
 	timer.timeout.connect(_tick)
 	add_child(timer)
 
+	EventBus.repair_done.connect(_on_repair_done)
 	EventBus.cars_changed.connect(_rebuild)
 	Economy.finish_due_repairs()
 	_rebuild()
@@ -47,11 +53,12 @@ func _rebuild() -> void:
 		if car.state != CarInstance.State.IN_GARAGE:
 			continue
 		var card := CARD_SCENE.instantiate()
-		card.setup(car)
+		card.setup(car, _just_done.get(car.uid, ""))
 		card.repair_requested.connect(_on_repair)
 		card.rush_requested.connect(_on_rush)
 		card.list_requested.connect(_on_list)
 		card.detail_requested.connect(_on_detail)
+		card.wash_finished.connect(_on_washed)
 		_list.add_child(card)
 	if _list.get_child_count() == 0:
 		var label := Label.new()
@@ -62,8 +69,39 @@ func _rebuild() -> void:
 
 
 func _on_repair(uid: String, part: String) -> void:
-	if Economy.start_repair(uid, part) == RepairSystem.Result.NO_MONEY:
+	_just_done.erase(uid)
+	# Bắt đầu sửa giữa lúc đang rửa thì coi như đã rửa xong.
+	Economy.mark_washed(uid)
+	var result := Economy.start_repair(uid, part)
+	if result == RepairSystem.Result.NO_MONEY:
 		UIManager.toast(tr("MSG_NO_MONEY"))
+	elif result == RepairSystem.Result.OK:
+		_show_card.call_deferred(uid)
+
+
+## Cuộn để khoang sửa của xe nằm trong tầm nhìn.
+func _show_card(uid: String) -> void:
+	await get_tree().process_frame
+	for card in _list.get_children():
+		if card.has_method("tick") and card.car.uid == uid:
+			var scroll: ScrollContainer = _list.get_parent()
+			scroll.scroll_vertical = int(card.position.y)
+
+
+func _on_washed(uid: String) -> void:
+	Economy.mark_washed(uid)
+	AudioManager.play("repair")
+	_on_repair_done(uid, RepairBay.WASH)
+	_rebuild()
+
+
+## Được phát ngay trước cars_changed nên lần dựng lại kế tiếp sẽ có cảnh ăn mừng.
+func _on_repair_done(uid: String, part: String) -> void:
+	_just_done[uid] = part
+	await get_tree().create_timer(CELEBRATE_SECONDS).timeout
+	if _just_done.get(uid, "") == part:
+		_just_done.erase(uid)
+		_rebuild()
 
 
 func _on_rush(uid: String) -> void:

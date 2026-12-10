@@ -51,6 +51,10 @@ GARAGE_VALUE,Giá thị trường: %s
 GARAGE_REPAIR,Sửa %s · %s
 GARAGE_DONE,Đạt
 GARAGE_RUSH,Xong ngay · %d kim cương
+GARAGE_BAY_WORK,Đang sửa %s · %d%%
+GARAGE_BAY_DONE,%s đã xong!
+GARAGE_BAY_WASH,Đang rửa & đánh bóng · %d%%
+GARAGE_BAY_WASH_DONE,Xe đã sạch bóng!
 MSG_NO_GEMS,Không đủ kim cương
 MSG_REPAIR_DONE,Sửa xong: %s - %s
 MAIN_SHOWROOM,SÀN XE

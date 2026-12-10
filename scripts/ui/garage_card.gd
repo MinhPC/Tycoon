@@ -5,8 +5,11 @@ signal repair_requested(uid: String, part: String)
 signal rush_requested(uid: String)
 signal list_requested(uid: String)
 signal detail_requested(uid: String)
+signal wash_finished(uid: String)
 
 var car: CarInstance
+## Hạng mục vừa sửa xong, để chiếu cảnh ăn mừng.
+var finished_part := ""
 
 var _progress: ProgressBar
 var _time_label: Label
@@ -14,8 +17,9 @@ var _rush_button: Button
 
 
 ## Gọi trước khi thêm vào cây node.
-func setup(owned: CarInstance) -> void:
+func setup(owned: CarInstance, just_finished: String = "") -> void:
 	car = owned
+	finished_part = just_finished
 
 
 func _ready() -> void:
@@ -28,7 +32,16 @@ func _ready() -> void:
 	add_child(column)
 
 	_add_label(column, "%s · %d" % [model.full_name(), car.year], 44)
-	_add_before_after(column, model)
+	if not car.repair_part.is_empty():
+		column.add_child(RepairBay.create(car, car.repair_part, false))
+	elif not finished_part.is_empty():
+		column.add_child(RepairBay.create(car, finished_part, true))
+	elif not car.wash_shown:
+		var bay := RepairBay.create(car, RepairBay.WASH, false)
+		bay.washed.connect(func() -> void: wash_finished.emit(car.uid))
+		column.add_child(bay)
+	else:
+		_add_before_after(column, model)
 	_add_label(column, tr("GARAGE_COST") % [
 			MoneyFormat.short(car.purchase_price + car.repair_spent),
 			MoneyFormat.short(car.purchase_price), MoneyFormat.short(car.repair_spent)], 30)
@@ -65,14 +78,15 @@ func _add_before_after(column: VBoxContainer, model: CarModel) -> void:
 	row.add_theme_constant_override("separation", 60)
 	column.add_child(row)
 	var paint := model.colors[car.color_index]
-	_add_side(row, car.as_bought(), paint, tr("GARAGE_BEFORE"))
+	var before := _add_side(row, car.as_bought(), paint, tr("GARAGE_BEFORE"))
+	before.dirt = 1.0
+	before.polished = false
 	_add_label(row, "→", 70).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_add_side(row, car, paint, tr("GARAGE_NOW"))
-	if not car.repair_part.is_empty():
-		row.get_child(-1).get_child(0).add_child(Smoke.create(Vector2(55, 90)))
 
 
-func _add_side(row: HBoxContainer, shown: CarInstance, paint: Color, title: String) -> void:
+func _add_side(row: HBoxContainer, shown: CarInstance, paint: Color,
+		title: String) -> CarSprite:
 	var side := VBoxContainer.new()
 	row.add_child(side)
 	var sprite := CarSprite.for_car(shown, paint, Vector2(110, 220))
@@ -81,6 +95,7 @@ func _add_side(row: HBoxContainer, shown: CarInstance, paint: Color, title: Stri
 	var percent := roundi(EconomyMath.condition(shown, Economy.balance) * 100)
 	_add_label(side, "%s %d%%" % [title, percent], 30).horizontal_alignment = \
 			HORIZONTAL_ALIGNMENT_CENTER
+	return sprite
 
 
 func _add_part_row(column: VBoxContainer, part: String) -> void:

@@ -239,6 +239,9 @@ func _test_repair() -> void:
 	var loaded := SaveData.from_dict(
 			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
 	_check(loaded.cars[0].to_dict() == car.to_dict(), "lưu được việc đang sửa")
+	var washed := CarInstance.from_dict({"wash_shown": true})
+	_check(CarInstance.from_dict(washed.to_dict()).wash_shown
+			and not CarInstance.from_dict({}).wash_shown, "lưu cờ đã rửa xe, save cũ coi như chưa rửa")
 	_check(RepairSystem.finish_due(data, 1046).size() == 1, "đến giờ thì xong")
 	_check(car.engine == 1.0 and car.repair_part.is_empty(), "máy lên 100%")
 	_check(car.as_bought().engine == 0.5 and car.engine == 1.0, "giữ chỉ số trước sửa")

@@ -29,6 +29,8 @@ var repair_end_unix: int = 0
 ## Giá khách đang trả khi xe trên sàn, 0 là chưa có khách.
 var offer: int = 0
 var next_offer_unix: int = 0
+## Đã xem cảnh rửa và đánh bóng khi vào gara (chỉ là hình ảnh).
+var wash_shown: bool = false
 
 
 func to_dict() -> Dictionary:
@@ -40,7 +42,7 @@ func to_dict() -> Dictionary:
 		"inspected": inspected, "color_index": color_index,
 		"bought_parts": bought_parts.duplicate(), "repair_part": repair_part,
 		"repair_start_unix": repair_start_unix, "repair_end_unix": repair_end_unix,
-		"offer": offer, "next_offer_unix": next_offer_unix,
+		"offer": offer, "next_offer_unix": next_offer_unix, "wash_shown": wash_shown,
 	}
 
 
@@ -69,6 +71,8 @@ static func from_dict(d: Dictionary) -> CarInstance:
 	car.repair_end_unix = int(d.get("repair_end_unix", 0))
 	car.offer = int(d.get("offer", 0))
 	car.next_offer_unix = int(d.get("next_offer_unix", 0))
+	# Save cũ chưa có khoá này: xe được rửa ở lần mở gara kế tiếp.
+	car.wash_shown = bool(d.get("wash_shown", false))
 	return car
 
 

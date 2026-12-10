@@ -211,6 +211,14 @@ func _on_repaired() -> void:
 	add_xp(int(balance["xp"]["per_repair"]))
 
 
+func mark_washed(uid: String) -> void:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null or car.wash_shown:
+		return
+	car.wash_shown = true
+	SaveManager.save_game()
+
+
 func list_car(uid: String) -> CustomerSystem.Result:
 	return _after_car_move(CustomerSystem.list_car(GameState.data, uid, now_unix(), balance))
 
