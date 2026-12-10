@@ -6,6 +6,8 @@ const MARKET_SCENE := preload("res://scenes/market.tscn")
 const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 const SHOWROOM_SCENE := preload("res://scenes/showroom.tscn")
 const DETAIL_SCENE := preload("res://scenes/car_detail.tscn")
+const SLOT_SCENE := preload("res://scenes/slot_shop.tscn")
+const LEVEL_SCENE := preload("res://scenes/level_up.tscn")
 
 ## [khoá dịch, vùng theo tỉ lệ màn hình, màu]
 const AREAS: Array = [
@@ -24,6 +26,7 @@ var _showroom_grid: GridContainer
 var _actions: HBoxContainer
 var _buttons: Dictionary = {}
 var _world: Control
+var _showroom_style: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -57,6 +60,7 @@ func _ready() -> void:
 	EventBus.offer_received.connect(func(_uid: String) -> void: _refresh())
 	EventBus.repair_done.connect(_on_repair_done)
 	EventBus.car_sold.connect(_on_car_sold)
+	EventBus.level_up.connect(_on_level_up)
 	_refresh()
 
 
@@ -69,6 +73,8 @@ func _add_area(key: String, rect: Rect2, color: Color) -> void:
 	style.shadow_size = 0 if key == "AREA_ROAD" else 10
 	style.shadow_offset = Vector2(0, 8)
 	block.add_theme_stylebox_override("panel", style)
+	if key == "AREA_SHOWROOM":
+		_showroom_style = style
 	_place(block, rect)
 	add_child(block)
 	var label := Label.new()
@@ -103,16 +109,19 @@ func _add_action_button(key: String, scene: PackedScene) -> void:
 
 func _refresh() -> void:
 	var data := GameState.data
-	_fill_grid(_garage_grid, CarInstance.State.IN_GARAGE, data.garage_slots, Vector2(130, 205))
-	_fill_grid(_showroom_grid, CarInstance.State.IN_SHOWROOM, data.showroom_slots,
+	_fill_grid(_garage_grid, CarInstance.State.IN_GARAGE, "garage", data.garage_slots,
+			Vector2(130, 205))
+	_fill_grid(_showroom_grid, CarInstance.State.IN_SHOWROOM, "showroom", data.showroom_slots,
 			Vector2(190, 235))
 	_titles["AREA_GARAGE"].text = "%s %d/%d" % [tr("AREA_GARAGE"),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE), data.garage_slots]
-	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr("AREA_SHOWROOM"),
+	var zone := ProgressionSystem.zone(data.level, Economy.balance)
+	_showroom_style.bg_color = Color(zone["color"])
+	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr(zone["name"]),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM), data.showroom_slots]
 
 
-func _fill_grid(grid: GridContainer, state: CarInstance.State, slots: int,
+func _fill_grid(grid: GridContainer, state: CarInstance.State, kind: String, slots: int,
 		slot_size: Vector2) -> void:
 	UIKit.clear(grid)
 	var used := 0
@@ -129,7 +138,28 @@ func _fill_grid(grid: GridContainer, state: CarInstance.State, slots: int,
 		used += 1
 	for i in range(used, slots):
 		grid.add_child(SalonSlot.create(SalonSlot.Kind.EMPTY, slot_size))
+	_add_locked_slot(grid, kind, slot_size)
 
+
+## Ô che sương cho slot kế tiếp, chạm để xem giá mở.
+func _add_locked_slot(grid: GridContainer, kind: String, slot_size: Vector2) -> void:
+	var offer := Economy.slot_offer(kind)
+	if offer["maxed"]:
+		return
+	var slot := SalonSlot.create(SalonSlot.Kind.LOCKED, slot_size)
+	var label := UIKit.label(slot, tr("SLOT_LOCKED") % MoneyFormat.short(offer["cost"]), 28, true)
+	label.theme_type_variation = &"HudLabel"
+	label.add_theme_font_size_override("font_size", 28)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	slot.pressed.connect(func() -> void: UIManager.open(SLOT_SCENE,
+			func(popup: Control) -> void: popup.kind = kind))
+	grid.add_child(slot)
+
+
+func _on_level_up(level: int) -> void:
+	AudioManager.play("level")
+	UIManager.open(LEVEL_SCENE, func(popup: Control) -> void: popup.level = level)
+	_refresh()
 
 func _on_repair_done(uid: String, part: String) -> void:
 	var car := RepairSystem.find_car(GameState.data, uid)

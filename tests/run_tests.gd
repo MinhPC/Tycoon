@@ -25,6 +25,7 @@ func _init() -> void:
 	_test_migrate_repair()
 	_test_customers()
 	_test_sell()
+	_test_slots()
 	SaveStore.delete(SAVE_PATH)
 	print("%d kiểm tra, %d lỗi" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -319,3 +320,31 @@ func _test_sell() -> void:
 	var loaded := SaveData.from_dict(
 			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
 	_check(loaded.stat("sold") == 1 and int(loaded.sold_models["vios"]) == 1, "lưu số liệu")
+
+
+func _test_slots() -> void:
+	var data := SaveData.new_game(_balance)
+	data.money = 1_000_000_000
+	var offer := ProgressionSystem.slot_offer(data, "garage", _balance)
+	_check(offer["cost"] == 150_000_000 and offer["level"] == 2, "giá slot đầu")
+	_check(ProgressionSystem.buy_slot(data, "garage", false, _balance)
+			== ProgressionSystem.Result.NO_LEVEL, "chưa đủ cấp")
+	data.level = 2
+	_check(ProgressionSystem.buy_slot(data, "garage", false, _balance)
+			== ProgressionSystem.Result.OK and data.garage_slots == 3
+			and data.money == 850_000_000, "mua slot")
+	_check(ProgressionSystem.slot_offer(data, "garage", _balance)["cost"] == 240_000_000,
+			"giá tăng 1,6 lần")
+	data.gems = 29
+	_check(ProgressionSystem.buy_slot(data, "garage", true, _balance)
+			== ProgressionSystem.Result.NO_GEMS, "thiếu kim cương mở slot")
+	data.gems = 30
+	_check(ProgressionSystem.buy_slot(data, "garage", true, _balance)
+			== ProgressionSystem.Result.OK and data.gems == 0, "kim cương mở sớm")
+	data.garage_slots = 6
+	_check(ProgressionSystem.buy_slot(data, "garage", true, _balance)
+			== ProgressionSystem.Result.MAXED, "hết slot")
+	_check(ProgressionSystem.zone(1, _balance)["name"] == "ZONE_YARD"
+			and ProgressionSystem.zone(12, _balance)["name"] == "ZONE_FLOORS", "khu theo cấp")
+	_check(ProgressionSystem.models_unlocked_at(2, CarCatalog.load_models()).size() == 1,
+			"xe mở ở cấp 2")

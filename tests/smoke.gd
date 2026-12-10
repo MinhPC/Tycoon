@@ -50,6 +50,11 @@ func _run() -> void:
 	await _shot("07_ban_xe", 0.5)
 	await _popup("shop", "08_cua_hang")
 	await _popup("settings", "09_cai_dat")
+	await _popup("slot_shop", "10_mo_slot")
+	Economy.add_xp(Economy.xp_to_next())
+	await _shot("11_len_cap")
+	UIManager.close_top()
+	await _shot("12_salon_cap_2")
 
 
 func _popup(scene: String, shot: String, setup: Callable = Callable()) -> void:

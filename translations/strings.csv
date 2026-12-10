@@ -70,3 +70,20 @@ CAR_QUICK_SELL,Bán nhanh %s
 MSG_NO_SHOWROOM_SLOT,Sàn trưng bày đã đầy
 MSG_LISTED,Đã đưa xe lên sàn
 MSG_SOLD,Đã bán %s
+COMMON_OK,Tuyệt!
+SLOT_LOCKED,"Mở khoá
+%s"
+SLOT_TITLE_GARAGE,Thêm slot gara
+SLOT_TITLE_SHOWROOM,Thêm slot trưng bày
+SLOT_BUY_MONEY,Mở bằng %s
+SLOT_BUY_GEMS,Mở ngay · %d kim cương
+SLOT_NEEDS_LEVEL,Cần cấp %d để mở bằng tiền
+SLOT_OPENED,Đã mở slot mới!
+ZONE_YARD,Sân nhỏ
+ZONE_INDOOR,Salon trong nhà
+ZONE_FLOORS,Showroom 2 tầng
+ZONE_LUXURY,Khu xe sang
+LEVEL_TITLE,Lên cấp %d!
+LEVEL_GEMS,+%d kim cương
+LEVEL_NEW_CARS,Xe mới ở chợ: %s
+LEVEL_NEW_ZONE,Khu mới: %s

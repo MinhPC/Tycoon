@@ -61,6 +61,7 @@ func add_xp(amount: int) -> void:
 	while data.level < max_level and data.xp >= xp_to_next():
 		data.xp -= xp_to_next()
 		data.level += 1
+		add_gems(int(balance["level"]["gems_per_level"]))
 		EventBus.level_up.emit(data.level)
 	if data.level >= max_level:
 		data.xp = 0
@@ -262,3 +263,17 @@ func tick_customers() -> void:
 		return
 	for uid in arrived:
 		EventBus.offer_received.emit(uid)
+
+
+func slot_offer(kind: String) -> Dictionary:
+	return ProgressionSystem.slot_offer(GameState.data, kind, balance)
+
+
+func buy_slot(kind: String, with_gems: bool) -> ProgressionSystem.Result:
+	var result := ProgressionSystem.buy_slot(GameState.data, kind, with_gems, balance)
+	if result == ProgressionSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.gems_changed.emit(GameState.data.gems)
+		EventBus.cars_changed.emit()
+	return result
