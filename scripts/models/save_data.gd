@@ -1,7 +1,7 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 
 var money: int = 0
 var gems: int = 0
@@ -78,6 +78,13 @@ static func migrate(raw: Dictionary) -> Dictionary:
 				# Bản 2 thêm Chợ xe.
 				d["market"] = []
 				d["market_refresh_unix"] = 0
+			2:
+				# Bản 3 thêm sửa xe: xe đã mua lấy chỉ số hiện tại làm mốc "trước".
+				for car: Dictionary in d.get("cars", []):
+					var parts := {}
+					for part: String in ["engine", "body", "interior", "tires", "paint"]:
+						parts[part] = car.get(part, 1.0)
+					car["bought_parts"] = parts
 		version += 1
 	d["schema_version"] = version
 	return d

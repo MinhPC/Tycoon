@@ -41,3 +41,15 @@ DEFECT_FLOOD,Từng ngập nước
 MSG_NO_MONEY,Không đủ tiền
 MSG_NO_SLOT,Gara đã đầy
 MSG_BOUGHT,Đã đưa xe về gara
+MAIN_GARAGE,GARA
+GARAGE_TITLE,Gara
+GARAGE_EMPTY,Gara đang trống. Ra Chợ xe mua một chiếc nhé!
+GARAGE_BEFORE,Lúc mua
+GARAGE_NOW,Hiện tại
+GARAGE_COST,Vốn: %s (mua %s + sửa %s)
+GARAGE_VALUE,Giá thị trường: %s
+GARAGE_REPAIR,Sửa %s · %s
+GARAGE_DONE,Đạt
+GARAGE_RUSH,Xong ngay · %d kim cương
+MSG_NO_GEMS,Không đủ kim cương
+MSG_REPAIR_DONE,Sửa xong: %s - %s

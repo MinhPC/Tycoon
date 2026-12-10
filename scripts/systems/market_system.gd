@@ -58,6 +58,7 @@ static func buy(data: SaveData, uid: String, balance: Dictionary) -> Result:
 	reveal_defect(car, balance)
 	car.inspected = true
 	car.state = CarInstance.State.IN_GARAGE
+	car.bought_parts = car.snapshot_parts()
 	data.market.erase(car)
 	data.cars.append(car)
 	return Result.OK

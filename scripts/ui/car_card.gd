@@ -24,7 +24,7 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 24)
 	column.add_child(top)
-	top.add_child(CarSprite.create(model.colors[car.color_index], Vector2(100, 200)))
+	top.add_child(CarSprite.for_car(car, model.colors[car.color_index], Vector2(100, 200)))
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -30,3 +30,11 @@ static func grouped(value: int) -> String:
 			result += "."
 		result += digits[i]
 	return ("-" if value < 0 else "") + result
+
+
+## 34 -> "34s", 125 -> "2:05"
+static func duration(seconds: int) -> String:
+	if seconds < 60:
+		return "%ds" % seconds
+	@warning_ignore("integer_division")
+	return "%d:%02d" % [seconds / 60, seconds % 60]

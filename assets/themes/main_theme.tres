@@ -103,6 +103,20 @@ corner_radius_top_right = 26
 corner_radius_bottom_right = 26
 corner_radius_bottom_left = 26
 
+[sub_resource type="StyleBoxFlat" id="bar_back"]
+bg_color = Color(0.86, 0.8, 0.7, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.3, 0.75, 0.32, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
 [resource]
 default_font_size = 40
 Button/colors/font_color = Color(1, 1, 1, 1)
@@ -126,5 +140,7 @@ HudLabel/constants/outline_size = 10
 HudLabel/font_sizes/font_size = 36
 CarCard/base_type = &"PanelContainer"
 CarCard/styles/panel = SubResource("card")
+ProgressBar/styles/background = SubResource("bar_back")
+ProgressBar/styles/fill = SubResource("bar_fill")
 HudPill/base_type = &"PanelContainer"
 HudPill/styles/panel = SubResource("pill")

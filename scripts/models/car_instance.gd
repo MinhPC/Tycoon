@@ -20,6 +20,12 @@ var hidden_defect: String = ""
 var defect_revealed: bool = false
 var inspected: bool = false
 var color_index: int = 0
+## Chỉ số lúc mới mua, để so sánh trước/sau.
+var bought_parts: Dictionary = {}
+## Hạng mục đang sửa, rỗng nếu không sửa.
+var repair_part: String = ""
+var repair_start_unix: int = 0
+var repair_end_unix: int = 0
 
 
 func to_dict() -> Dictionary:
@@ -29,6 +35,8 @@ func to_dict() -> Dictionary:
 		"mods": mods.duplicate(), "purchase_price": purchase_price, "repair_spent": repair_spent,
 		"state": state, "hidden_defect": hidden_defect, "defect_revealed": defect_revealed,
 		"inspected": inspected, "color_index": color_index,
+		"bought_parts": bought_parts.duplicate(), "repair_part": repair_part,
+		"repair_start_unix": repair_start_unix, "repair_end_unix": repair_end_unix,
 	}
 
 
@@ -51,4 +59,20 @@ static func from_dict(d: Dictionary) -> CarInstance:
 	car.defect_revealed = bool(d.get("defect_revealed", false))
 	car.inspected = bool(d.get("inspected", false))
 	car.color_index = int(d.get("color_index", 0))
+	car.bought_parts = d.get("bought_parts", {}).duplicate()
+	car.repair_part = str(d.get("repair_part", ""))
+	car.repair_start_unix = int(d.get("repair_start_unix", 0))
+	car.repair_end_unix = int(d.get("repair_end_unix", 0))
 	return car
+
+
+func snapshot_parts() -> Dictionary:
+	return {"engine": engine, "body": body, "interior": interior, "tires": tires, "paint": paint}
+
+
+## Bản sao mang chỉ số lúc mới mua.
+func as_bought() -> CarInstance:
+	var copy := CarInstance.from_dict(to_dict())
+	for part: String in bought_parts:
+		copy.set(part, float(bought_parts[part]))
+	return copy

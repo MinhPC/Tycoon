@@ -1,0 +1,68 @@
+extends GamePopup
+## Gara: danh sách xe đang nằm trong gara.
+
+const CARD_SCENE := preload("res://scenes/components/garage_card.tscn")
+
+var _list: VBoxContainer
+
+
+func _ready() -> void:
+	add_title(tr("GARAGE_TITLE"))
+	content.custom_minimum_size = Vector2(980, 0)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, get_viewport_rect().size.y * 0.66)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 20)
+	scroll.add_child(_list)
+
+	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
+
+	var timer := Timer.new()
+	timer.wait_time = 0.2
+	timer.autostart = true
+	timer.timeout.connect(_tick)
+	add_child(timer)
+
+	EventBus.cars_changed.connect(_rebuild)
+	Economy.finish_due_repairs()
+	_rebuild()
+
+
+func _tick() -> void:
+	for card in _list.get_children():
+		if card.has_method("tick"):
+			card.tick()
+
+
+func _rebuild() -> void:
+	for child in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
+	for car: CarInstance in GameState.data.cars:
+		if car.state != CarInstance.State.IN_GARAGE:
+			continue
+		var card := CARD_SCENE.instantiate()
+		card.setup(car)
+		card.repair_requested.connect(_on_repair)
+		card.rush_requested.connect(_on_rush)
+		_list.add_child(card)
+	if _list.get_child_count() == 0:
+		var label := Label.new()
+		label.text = tr("GARAGE_EMPTY")
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_list.add_child(label)
+
+
+func _on_repair(uid: String, part: String) -> void:
+	if Economy.start_repair(uid, part) == RepairSystem.Result.NO_MONEY:
+		UIManager.toast(tr("MSG_NO_MONEY"))
+
+
+func _on_rush(uid: String) -> void:
+	if Economy.speed_up_repair(uid) == RepairSystem.Result.NO_GEMS:
+		UIManager.toast(tr("MSG_NO_GEMS"))

@@ -12,6 +12,10 @@ func _ready() -> void:
 	balance = DataLoader.load_json("res://data/balance.json")
 	models = CarCatalog.load_models()
 	_rng.randomize()
+	var timer := Timer.new()
+	timer.autostart = true
+	timer.timeout.connect(finish_due_repairs)
+	add_child(timer)
 
 
 func add_money(amount: int) -> void:
@@ -129,3 +133,52 @@ func buy_car(uid: String) -> MarketSystem.Result:
 		EventBus.market_changed.emit()
 		EventBus.cars_changed.emit()
 	return result
+
+
+static func now_unix() -> int:
+	return int(Time.get_unix_time_from_system())
+
+
+func repair_quote(car: CarInstance, part: String) -> Dictionary:
+	return RepairSystem.quote(car, model_of(car).base_price, part, current_year(), balance)
+
+
+func start_repair(uid: String, part: String) -> RepairSystem.Result:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null:
+		return RepairSystem.Result.NOT_FOUND
+	var result := RepairSystem.start(GameState.data, uid, model_of(car).base_price, part,
+			now_unix(), current_year(), balance)
+	if result == RepairSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.cars_changed.emit()
+	return result
+
+
+func repair_gem_cost(car: CarInstance) -> int:
+	return RepairSystem.gem_cost(car, now_unix(), balance)
+
+
+func speed_up_repair(uid: String) -> RepairSystem.Result:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null:
+		return RepairSystem.Result.NOT_FOUND
+	var part := car.repair_part
+	var result := RepairSystem.speed_up(GameState.data, uid, now_unix(), balance)
+	if result == RepairSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.gems_changed.emit(GameState.data.gems)
+		EventBus.repair_done.emit(uid, part)
+		EventBus.cars_changed.emit()
+	return result
+
+
+func finish_due_repairs() -> void:
+	var done := RepairSystem.finish_due(GameState.data, now_unix())
+	if done.is_empty():
+		return
+	SaveManager.save_game()
+	for job in done:
+		EventBus.repair_done.emit(job["uid"], job["part"])
+	EventBus.cars_changed.emit()

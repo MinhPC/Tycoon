@@ -4,6 +4,7 @@ extends Control
 const HUD_SCENE := preload("res://scenes/components/hud.tscn")
 
 const MARKET_SCENE := preload("res://scenes/market.tscn")
+const GARAGE_SCENE := preload("res://scenes/garage.tscn")
 
 ## [khoá dịch, vùng theo tỉ lệ màn hình, màu]
 const AREAS: Array = [
@@ -28,13 +29,15 @@ func _ready() -> void:
 		_add_area(tr(area[0]), area[1], area[2])
 
 	_add_garage_cars()
-	_add_market_button()
+	_add_action_button("MAIN_MARKET", MARKET_SCENE, Rect2(0.05, 0.9, 0.43, 0.075))
+	_add_action_button("MAIN_GARAGE", GARAGE_SCENE, Rect2(0.52, 0.9, 0.43, 0.075))
 
 	var hud: Control = HUD_SCENE.instantiate()
 	add_child(hud)
 
 	EventBus.cars_changed.connect(_refresh_garage)
 	EventBus.state_loaded.connect(_refresh_garage)
+	EventBus.repair_done.connect(_on_repair_done)
 	_refresh_garage()
 
 
@@ -55,11 +58,11 @@ func _add_area(title: String, rect: Rect2, color: Color) -> void:
 		_garage_label = label
 
 
-func _add_market_button() -> void:
+func _add_action_button(key: String, scene: PackedScene, rect: Rect2) -> void:
 	var button := Button.new()
-	button.text = tr("MAIN_MARKET")
-	_place(button, Rect2(0.2, 0.9, 0.6, 0.075))
-	button.pressed.connect(func() -> void: UIManager.open(MARKET_SCENE))
+	button.text = tr(key)
+	_place(button, rect)
+	button.pressed.connect(func() -> void: UIManager.open(scene))
 	add_child(button)
 
 
@@ -77,10 +80,19 @@ func _refresh_garage() -> void:
 	for car: CarInstance in GameState.data.cars:
 		if car.state == CarInstance.State.IN_GARAGE:
 			var color := Economy.model_of(car).colors[car.color_index]
-			_garage_cars.add_child(CarSprite.create(color, Vector2(110, 220)))
+			_garage_cars.add_child(CarSprite.for_car(car, color, Vector2(110, 220)))
 	_garage_label.text = "%s %d/%d" % [tr("AREA_GARAGE"),
 			MarketSystem.count_in_state(GameState.data, CarInstance.State.IN_GARAGE),
 			GameState.data.garage_slots]
+
+
+func _on_repair_done(uid: String, part: String) -> void:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null:
+		return
+	AudioManager.vibrate()
+	UIManager.toast(tr("MSG_REPAIR_DONE") % [
+			Economy.model_of(car).full_name(), tr("PART_" + part.to_upper())])
 
 
 ## Đặt control theo tỉ lệ để co giãn với mọi màn hình (aspect expand).

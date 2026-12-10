@@ -21,6 +21,8 @@ func _init() -> void:
 	_test_catalog()
 	_test_listings()
 	_test_inspect_and_buy()
+	_test_repair()
+	_test_migrate_repair()
 	SaveStore.delete(SAVE_PATH)
 	print("%d kiểm tra, %d lỗi" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -198,3 +200,63 @@ func _test_inspect_and_buy() -> void:
 	_check(MarketSystem.is_refresh_due(data, 1000, _balance), "đến giờ làm mới")
 	_check(not MarketSystem.is_refresh_due(data, 900, _balance), "chưa đến giờ")
 	_check(MarketSystem.is_refresh_due(data, -90_000, _balance), "đồng hồ vặn lùi")
+
+
+func _owned_car(data: SaveData) -> CarInstance:
+	var car := _car(0.5)
+	car.uid = "g1"
+	car.state = CarInstance.State.IN_GARAGE
+	car.bought_parts = car.snapshot_parts()
+	data.cars.append(car)
+	return car
+
+
+func _test_repair() -> void:
+	var data := SaveData.new_game(_balance)
+	var car := _owned_car(data)
+	var price := 350_000_000
+	var offer := RepairSystem.quote(car, price, "engine", 2026, _balance)
+	_check(offer["cost"] == 22_750_000 and offer["seconds"] == 46, "báo giá sửa máy")
+	_check(RepairSystem.quote(car, 1_000_000, "tires", 2026, _balance)["seconds"] == 5,
+			"thời gian tối thiểu")
+
+	var money := data.money
+	_check(RepairSystem.start(data, "g1", price, "engine", 1000, 2026, _balance)
+			== RepairSystem.Result.OK, "bắt đầu sửa")
+	_check(data.money == money - 22_750_000 and car.repair_spent == 22_750_000, "trừ tiền sửa")
+	_check(RepairSystem.start(data, "g1", price, "body", 1000, 2026, _balance)
+			== RepairSystem.Result.BUSY, "mỗi lúc một hạng mục")
+	_check(RepairSystem.finish_due(data, 1045).is_empty(), "chưa xong")
+	var loaded := SaveData.from_dict(
+			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
+	_check(loaded.cars[0].to_dict() == car.to_dict(), "lưu được việc đang sửa")
+	_check(RepairSystem.finish_due(data, 1046).size() == 1, "đến giờ thì xong")
+	_check(car.engine == 1.0 and car.repair_part.is_empty(), "máy lên 100%")
+	_check(car.as_bought().engine == 0.5 and car.engine == 1.0, "giữ chỉ số trước sửa")
+	_check(RepairSystem.start(data, "g1", price, "engine", 2000, 2026, _balance)
+			== RepairSystem.Result.NOTHING_TO_FIX, "đã tốt thì không sửa")
+
+	RepairSystem.start(data, "g1", price, "body", 5000, 2026, _balance)
+	_check(RepairSystem.finish_due(data, 100).is_empty(), "đồng hồ vặn lùi chưa xong ngay")
+	_check(RepairSystem.seconds_left(car, 100) <= 29, "đồng hồ vặn lùi không phải chờ thêm")
+
+	car.repair_end_unix = 100 + 1201
+	_check(RepairSystem.gem_cost(car, 100, _balance) == 3, "20 phút lẻ tốn 3 kim cương")
+	data.gems = 2
+	_check(RepairSystem.speed_up(data, "g1", 100, _balance) == RepairSystem.Result.NO_GEMS,
+			"thiếu kim cương")
+	data.gems = 3
+	_check(RepairSystem.speed_up(data, "g1", 100, _balance) == RepairSystem.Result.OK
+			and data.gems == 0 and car.body == 1.0, "tăng tốc")
+	_check(RepairSystem.speed_up(data, "g1", 100, _balance)
+			== RepairSystem.Result.NOT_REPAIRING, "không có gì để tăng tốc")
+
+	data.money = 0
+	_check(RepairSystem.start(data, "g1", price, "paint", 100, 2026, _balance)
+			== RepairSystem.Result.NO_MONEY, "thiếu tiền sửa")
+
+
+func _test_migrate_repair() -> void:
+	var old := {"schema_version": 2, "cars": [{"uid": "a", "engine": 0.4}]}
+	var data := SaveData.from_dict(old, _balance)
+	_check(data.cars[0].as_bought().engine == 0.4, "nâng save bản 2")

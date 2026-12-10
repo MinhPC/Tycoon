@@ -28,7 +28,12 @@
 		{"id": "crash", "part": "body", "penalty": 0.3},
 		{"id": "flood", "part": "interior", "penalty": 0.35}
 	],
-	"repair": {"cost_ratio": 0.5},
+	"repair": {
+		"cost_ratio": 0.5,
+		"speed_per_second": 500000,
+		"min_seconds": 5,
+		"seconds_per_gem": 600
+	},
 	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.35},
 	"start": {"money": 300000000, "gems": 20, "garage_slots": 2, "showroom_slots": 2},
 	"free_reward": {"money": 10000000, "gems": 5},
