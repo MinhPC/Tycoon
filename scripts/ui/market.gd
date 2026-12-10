@@ -86,4 +86,4 @@ func _report(result: MarketSystem.Result) -> void:
 
 
 func _on_refresh_pressed() -> void:
-	AdService.show_rewarded(Economy.refresh_market)
+	Economy.refresh_market()

@@ -15,7 +15,6 @@ GameState="*res://autoload/game_state.gd"
 Economy="*res://autoload/economy.gd"
 SaveManager="*res://autoload/save_manager.gd"
 AudioManager="*res://autoload/audio_manager.gd"
-AdService="*res://autoload/ad_service.gd"
 UIManager="*res://autoload/ui_manager.gd"
 
 [display]

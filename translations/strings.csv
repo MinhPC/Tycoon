@@ -22,7 +22,7 @@ SETTINGS_DELETE_CONFIRM,Bấm lần nữa để xoá
 SETTINGS_DELETED,Đã xoá dữ liệu
 MARKET_TITLE,Chợ xe
 MARKET_NEXT,Xe mới sau %s
-MARKET_REFRESH,Làm mới ngay (xem quảng cáo)
+MARKET_REFRESH,Làm mới ngay
 MARKET_EMPTY,Đã hết xe. Đợi đợt sau nhé!
 CAR_INFO,"Đời %d · %s km"
 CAR_ESTIMATE,Giá thị trường: %s
@@ -102,7 +102,7 @@ QUEST_CLAIMED,Đã nhận
 OFFLINE_TITLE,Khi bạn vắng mặt
 OFFLINE_TIME,Vắng %d giờ %d phút
 OFFLINE_REPAIRS,Thợ đã sửa xong %d hạng mục
-OFFLINE_DOUBLE,Nhận x2 (xem quảng cáo)
+OFFLINE_DOUBLE,Nhận x2
 HINT_NONE," "
 HINT_BUY,Ra Chợ xe mua một chiếc
 HINT_REPAIR,Vào Gara sửa xe

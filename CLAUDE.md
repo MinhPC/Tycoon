@@ -7,7 +7,7 @@
 - Góc nhìn: **top-down 2D** cho MVP (không isometric)
 - Hình ảnh: MVP chạy bằng placeholder; sau đó thay bằng bộ CC0 (Kenney.nl) hoặc tự vẽ; ghi nguồn trong `assets/CREDITS.md`
 - Kim cương (premium): mua slot gara/trưng bày sớm, tăng tốc sửa xe tức thì, thưởng nhiệm vụ/thành tựu. Không bán bằng tiền thật
-- Nút "x2" ở popup offline và các nút "xem quảng cáo" ở MVP: **bấm miễn phí** (thưởng ngay), `AdService` giữ interface để sau này gắn quảng cáo thật
+- **Game không có quảng cáo** (kể cả sau này). Nút "x2" ở popup offline, làm mới chợ và cửa hàng: **bấm miễn phí** (thưởng ngay)
 - Tên game tạm: "Salon Xe Cũ" (đổi được trong `project.godot` và l10n)
 - **Ngoài MVP:** sự kiện ngẫu nhiên, prestige/chi nhánh, độ xe (mods), cloud save, tiếng Anh
 
@@ -20,14 +20,14 @@ Game idle/tycoon trên Android: mua xe cũ, sửa chữa, độ, bán lại ki�
 - Animation: `Tween`, `AnimationPlayer`, `GPUParticles2D`/`CPUParticles2D` (tiền bay, lấp lánh khi bán, khói khi sửa xe)
 - Save: `FileAccess` + JSON tại `user://save.json` (có `schema_version`, ghi file tạm rồi đổi tên để tránh hỏng save)
 - Dữ liệu tĩnh: JSON trong `res://data/` (cars, balance, quests, staff)
-- Autoload (singleton): `GameState`, `SaveManager`, `Economy`, `EventBus`, `AudioManager`, `AdService` (stub)
+- Autoload (singleton): `GameState`, `SaveManager`, `Economy`, `EventBus`, `AudioManager`
 - Export: Android (APK/AAB), portrait, 1080x1920 base, stretch mode `canvas_items`, aspect `expand`
 - Ngôn ngữ UI: tiếng Việt, dùng `tr()` + file CSV dịch để thêm tiếng Anh sau
-- Không quảng cáo/IAP ở bản đầu; `AdService` chỉ là interface rỗng để gắn rewarded ad sau
+- Không quảng cáo, không IAP
 
 ## 2. Core loop
 
-1. Xe cũ xuất hiện ở **Chợ xe / Bãi đấu giá** (làm mới theo thời gian hoặc xem quảng cáo)
+1. Xe cũ xuất hiện ở **Chợ xe / Bãi đấu giá** (làm mới theo thời gian hoặc bấm làm mới)
 2. Người chơi **mua** xe (giá thấp hơn thị trường, mỗi xe có tình trạng ẩn)
 3. Đưa xe vào **Gara**: kiểm tra → sửa → rửa → sơn (độ xe để giai đoạn sau; mỗi bước tốn tiền + thời gian)
 4. Đưa xe lên **sàn trưng bày**; khách ghé xem và trả giá
@@ -154,7 +154,7 @@ Bám theo ảnh chụp màn hình tham chiếu về **bố cục, luồng và c�
 ```
 project.godot
 autoload/
-  game_state.gd  save_manager.gd  economy.gd  event_bus.gd  audio_manager.gd  ad_service.gd  ui_manager.gd
+  game_state.gd  save_manager.gd  economy.gd  event_bus.gd  audio_manager.gd  ui_manager.gd
 data/
   cars.json  balance.json  quests.json  staff.json
 scenes/
@@ -183,7 +183,7 @@ export_presets.cfg
 
 **Giai đoạn 2:** nhân viên, thành tựu, âm thanh, thay placeholder bằng asset thật, tối ưu máy yếu. Sau đó mới tới độ xe, sự kiện ngẫu nhiên, xu hướng thị trường.
 
-**Giai đoạn 3 (tuỳ chọn):** rewarded ad thật, prestige/chi nhánh, tiếng Anh, cloud save.
+**Giai đoạn 3 (tuỳ chọn):** prestige/chi nhánh, tiếng Anh, cloud save.
 
 ## 11. Quy ước khi code
 

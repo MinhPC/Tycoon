@@ -1,5 +1,5 @@
 extends GamePopup
-## Cửa hàng bản cá nhân: nhận thưởng miễn phí qua AdService.
+## Cửa hàng bản cá nhân: nhận thưởng miễn phí.
 
 
 func _ready() -> void:
@@ -13,7 +13,6 @@ func _ready() -> void:
 
 
 func _claim(reward: Callable) -> void:
-	AdService.show_rewarded(func() -> void:
-		reward.call()
-		AudioManager.vibrate()
-		UIManager.toast(tr("SHOP_RECEIVED")))
+	reward.call()
+	AudioManager.vibrate()
+	UIManager.toast(tr("SHOP_RECEIVED"))

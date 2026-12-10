@@ -26,8 +26,7 @@ func _ready() -> void:
 
 func _double() -> void:
 	UIManager.close_top()
-	AdService.show_rewarded(func() -> void:
-		Economy.add_money(report["income"])
-		SaveManager.save_game()
-		AudioManager.play("cash")
-		UIManager.float_money(report["income"]))
+	Economy.add_money(report["income"])
+	SaveManager.save_game()
+	AudioManager.play("cash")
+	UIManager.float_money(report["income"])
