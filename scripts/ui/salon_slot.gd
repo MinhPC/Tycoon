@@ -50,17 +50,20 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size).grow(-4)
 	match kind:
 		Kind.EMPTY:
-			var line := Color(1, 1, 1, 0.8)
-			for side in [[rect.position, Vector2(rect.end.x, rect.position.y)],
-					[Vector2(rect.end.x, rect.position.y), rect.end],
-					[rect.end, Vector2(rect.position.x, rect.end.y)],
-					[Vector2(rect.position.x, rect.end.y), rect.position]]:
-				draw_dashed_line(side[0], side[1], line, 4.0, 14.0)
+			# Ô đỗ kẻ sơn, mở đầu phía dưới cho xe vào.
+			var line := Color(1, 0.98, 0.9, 0.95)
+			var corners := PackedVector2Array([Vector2(rect.position.x, rect.end.y), rect.position,
+					Vector2(rect.end.x, rect.position.y), rect.end])
+			draw_polyline(corners, Color(0, 0, 0, 0.18), 11.0)
+			draw_polyline(corners, line, 7.0)
+			draw_rect(Rect2(rect.position + Vector2(rect.size.x * 0.2, 16),
+					Vector2(rect.size.x * 0.6, 12)), Color("#e3b62f"))
 		Kind.LOCKED:
-			var fog := Color(1, 1, 1, 0.82)
+			var fog := Color(1, 1, 1, 0.34)
 			for at: Vector2 in [Vector2(0.3, 0.3), Vector2(0.68, 0.38), Vector2(0.4, 0.6),
 					Vector2(0.65, 0.7), Vector2(0.32, 0.8)]:
-				draw_circle(at * size, size.x * 0.34, fog)
+				for layer: float in [0.42, 0.34, 0.24]:
+					draw_circle(at * size, size.x * layer, fog)
 
 
 func _draw_bubble(bubble: Control) -> void:

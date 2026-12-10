@@ -17,6 +17,7 @@ static func load_models(path: String = "res://data/cars.json") -> Dictionary:
 		model.base_price = int(entry["base_price"])
 		model.unlock_level = int(entry["unlock_level"])
 		model.body_type = str(entry.get("body", "sedan"))
+		model.shape = entry.get("shape", {})
 		model.sprite_path = str(entry.get("sprite_path", ""))
 		model.colors = colors
 		models[model.id] = model

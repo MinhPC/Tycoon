@@ -21,13 +21,13 @@ const ACTION_BUTTONS := {
 	GuideSystem.Action.CLAIM: "MAIN_QUESTS",
 }
 
-## [khoá dịch, vùng theo tỉ lệ màn hình, màu]
+## [khoá dịch, vùng theo tỉ lệ màn hình]
 const AREAS: Array = [
-	["AREA_OFFICE", Rect2(0.04, 0.10, 0.36, 0.17), Color(0.99, 0.80, 0.35)],
-	["AREA_GARAGE", Rect2(0.43, 0.10, 0.53, 0.27), Color(0.98, 0.58, 0.25)],
-	["AREA_SHOWROOM", Rect2(0.04, 0.39, 0.92, 0.31), Color(0.97, 0.92, 0.78)],
-	["AREA_PARKING", Rect2(0.04, 0.715, 0.92, 0.085), Color(0.72, 0.74, 0.76)],
-	["AREA_ROAD", Rect2(0.0, 0.815, 1.0, 0.07), Color(0.36, 0.37, 0.41)],
+	["AREA_OFFICE", Rect2(0.04, 0.10, 0.36, 0.17)],
+	["AREA_GARAGE", Rect2(0.43, 0.10, 0.53, 0.27)],
+	["AREA_SHOWROOM", Rect2(0.04, 0.39, 0.92, 0.31)],
+	["AREA_PARKING", Rect2(0.04, 0.715, 0.92, 0.085)],
+	["AREA_ROAD", Rect2(0.0, 0.815, 1.0, 0.07)],
 ]
 
 ## khoá dịch -> Label tiêu đề khu.
@@ -38,24 +38,24 @@ var _showroom_grid: GridContainer
 var _actions: HBoxContainer
 var _buttons: Dictionary = {}
 var _world: Control
-var _showroom_style: StyleBoxFlat
+var _showroom_art: AreaArt
 var _hint: Label
 var _hint_pill: PanelContainer
 var _arrow: GuideArrow
 
 
 func _ready() -> void:
-	var ground := ColorRect.new()
-	ground.color = Color(0.48, 0.80, 0.36)
+	var ground := AreaArt.create("GROUND")
 	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(ground)
 
 	for area: Array in AREAS:
-		_add_area(area[0], area[1], area[2])
+		_add_area(area[0], area[1])
 	_garage_grid = _add_grid(Rect2(0.43, 0.13, 0.53, 0.235), 3)
 	_showroom_grid = _add_grid(Rect2(0.04, 0.42, 0.92, 0.275), 4)
 
 	var ambient := Ambient.new()
+	ambient.car_spots = _showroom_cars.bind(ambient)
 	_place(ambient, Rect2(0, 0, 1, 1))
 	add_child(ambient)
 
@@ -125,28 +125,28 @@ func _refresh_guide() -> void:
 			else "%s (%d)" % [tr("MAIN_QUESTS"), claimable]
 
 
-func _add_area(key: String, rect: Rect2, color: Color) -> void:
-	var block := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(0 if key == "AREA_ROAD" else 28)
-	style.shadow_color = Color(0, 0, 0, 0.22)
-	style.shadow_size = 0 if key == "AREA_ROAD" else 10
-	style.shadow_offset = Vector2(0, 8)
-	block.add_theme_stylebox_override("panel", style)
+func _add_area(key: String, rect: Rect2) -> void:
+	var block := AreaArt.create(key)
 	if key == "AREA_SHOWROOM":
-		_showroom_style = style
+		_showroom_art = block
 	_place(block, rect)
 	add_child(block)
 	var label := Label.new()
 	label.text = tr(key)
 	label.theme_type_variation = &"HudLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER \
-			if key == "AREA_OFFICE" else VERTICAL_ALIGNMENT_TOP
-	if key == "AREA_PARKING":
-		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	# Tên khu nằm trên biển nền tối để không chìm vào hoa văn.
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.1, 0.11, 0.14, 0.72)
+	plate.set_corner_radius_all(16)
+	plate.content_margin_left = 18
+	plate.content_margin_right = 18
+	label.add_theme_stylebox_override("normal", plate)
+	# Bãi đỗ ghi tên ở mép dưới, các khu khác ở mép trên.
+	var edge := 1.0 if key == "AREA_PARKING" else 0.0
+	label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM if edge > 0.0 else Control.PRESET_CENTER_TOP)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.offset_top = -52.0 if edge > 0.0 else 4.0
 	label.visible = key != "AREA_ROAD"
 	block.add_child(label)
 	_titles[key] = label
@@ -165,6 +165,16 @@ func _add_grid(rect: Rect2, columns: int) -> GridContainer:
 	return grid
 
 
+## Vị trí các xe đang trưng bày, để khách đến xem.
+func _showroom_cars(ambient: Control) -> Array:
+	var cars: Array = []
+	for slot in _showroom_grid.get_children():
+		if slot is SalonSlot and slot.kind == SalonSlot.Kind.CAR and not slot.is_queued_for_deletion():
+			cars.append({"center": slot.get_global_rect().get_center() - ambient.global_position,
+					"offer": slot.has_offer})
+	return cars
+
+
 func _add_action_button(key: String, scene: PackedScene) -> void:
 	var button := UIKit.button(_actions, tr(key), func() -> void: UIManager.open(scene), 0)
 	button.add_theme_font_size_override("font_size", 28)
@@ -180,7 +190,8 @@ func _refresh() -> void:
 	_titles["AREA_GARAGE"].text = "%s %d/%d" % [tr("AREA_GARAGE"),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE), data.garage_slots]
 	var zone := ProgressionSystem.zone(data.level, Economy.balance)
-	_showroom_style.bg_color = Color(zone["color"])
+	_showroom_art.tint = Color(zone["color"])
+	_showroom_art.indoor = zone["name"] != "ZONE_YARD"
 	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr(zone["name"]),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM), data.showroom_slots]
 	_refresh_guide()

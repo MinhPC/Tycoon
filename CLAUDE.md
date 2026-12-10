@@ -135,7 +135,7 @@ Bám theo ảnh chụp màn hình tham chiếu về **bố cục, luồng và c�
 - Mỗi ô HUD là viên thuốc (pill) tối, bo tròn, chữ trắng đậm có viền, nút "+" vàng/xanh bo tròn
 - Nút "+" cạnh tiền/kim cương mở thẳng cửa hàng (ở bản cá nhân: nhận thưởng miễn phí)
 - Nền salon sáng, màu bão hoà (cam, vàng, xanh lá, xám đường), bóng đổ mềm dưới xe
-- Nhân vật chibi đầu to, nét viền dày, khách đi bộ trong salon, bong bóng biểu tượng "$" bay trên xe đã sẵn sàng bán
+- Nhân vật tỉ lệ người thật (không chibi), có viền, khách đi bộ trong salon, bong bóng biểu tượng "$" bay trên xe đã sẵn sàng bán
 - Biểu tượng "$" trong bong bóng hình giọt nước/ghim bản đồ nổi trên xe để chạm thu tiền
 - Khu vực chưa mở bị che bởi mây/sương trắng; chạm vào hiện giá mở khoá
 - Nút hành động chính lớn, màu vàng/cam có viền đậm, bóng nổi, nhấn là lún xuống

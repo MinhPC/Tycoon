@@ -1,20 +1,20 @@
 {
 	"colors": ["#e53935", "#1e88e5", "#f5f5f5", "#37474f", "#b0bec5", "#fdd835"],
 	"models": [
-		{"id": "morning", "body": "hatch", "display_name": "Morning", "brand": "Kia", "tier": 0, "base_price": 180000000, "unlock_level": 1},
-		{"id": "i10", "body": "hatch", "display_name": "Grand i10", "brand": "Hyundai", "tier": 0, "base_price": 220000000, "unlock_level": 1},
-		{"id": "vios", "body": "sedan", "display_name": "Vios", "brand": "Toyota", "tier": 1, "base_price": 350000000, "unlock_level": 1},
-		{"id": "accent", "body": "sedan", "display_name": "Accent", "brand": "Hyundai", "tier": 1, "base_price": 330000000, "unlock_level": 1},
-		{"id": "city", "body": "sedan", "display_name": "City", "brand": "Honda", "tier": 1, "base_price": 400000000, "unlock_level": 2},
-		{"id": "mazda3", "body": "sedan", "display_name": "Mazda3", "brand": "Mazda", "tier": 2, "base_price": 480000000, "unlock_level": 3},
-		{"id": "vfe34", "body": "suv", "display_name": "VF e34", "brand": "VinFast", "tier": 3, "base_price": 420000000, "unlock_level": 4},
-		{"id": "xpander", "body": "suv", "display_name": "Xpander", "brand": "Mitsubishi", "tier": 3, "base_price": 480000000, "unlock_level": 4},
-		{"id": "civic", "body": "sedan", "display_name": "Civic", "brand": "Honda", "tier": 2, "base_price": 580000000, "unlock_level": 5},
-		{"id": "cx5", "body": "suv", "display_name": "CX-5", "brand": "Mazda", "tier": 3, "base_price": 680000000, "unlock_level": 6},
-		{"id": "ranger", "body": "pickup", "display_name": "Ranger", "brand": "Ford", "tier": 4, "base_price": 650000000, "unlock_level": 7},
-		{"id": "camry", "body": "sedan", "display_name": "Camry", "brand": "Toyota", "tier": 2, "base_price": 850000000, "unlock_level": 8},
-		{"id": "fortuner", "body": "suv", "display_name": "Fortuner", "brand": "Toyota", "tier": 3, "base_price": 900000000, "unlock_level": 9},
-		{"id": "cclass", "body": "sedan", "display_name": "C-Class", "brand": "Mercedes", "tier": 6, "base_price": 1200000000, "unlock_level": 11},
-		{"id": "bmw3", "body": "sedan", "display_name": "320i", "brand": "BMW", "tier": 6, "base_price": 1300000000, "unlock_level": 12}
+		{"id": "morning", "body": "hatch", "display_name": "Morning", "brand": "Kia", "tier": 0, "base_price": 180000000, "unlock_level": 1, "shape": {"length": 3595, "width": 1595}},
+		{"id": "i10", "body": "hatch", "display_name": "Grand i10", "brand": "Hyundai", "tier": 0, "base_price": 220000000, "unlock_level": 1, "shape": {"length": 3805, "width": 1680}},
+		{"id": "vios", "body": "sedan", "display_name": "Vios", "brand": "Toyota", "tier": 1, "base_price": 350000000, "unlock_level": 1, "shape": {"length": 4425, "width": 1730}},
+		{"id": "accent", "body": "sedan", "display_name": "Accent", "brand": "Hyundai", "tier": 1, "base_price": 330000000, "unlock_level": 1, "shape": {"length": 4440, "width": 1729}},
+		{"id": "city", "body": "sedan", "display_name": "City", "brand": "Honda", "tier": 1, "base_price": 400000000, "unlock_level": 2, "shape": {"length": 4553, "width": 1748}},
+		{"id": "mazda3", "body": "sedan", "display_name": "Mazda3", "brand": "Mazda", "tier": 2, "base_price": 480000000, "unlock_level": 3, "shape": {"length": 4660, "width": 1795}},
+		{"id": "vfe34", "body": "suv", "display_name": "VF e34", "brand": "VinFast", "tier": 3, "base_price": 420000000, "unlock_level": 4, "shape": {"length": 4300, "width": 1793, "grille": "ev"}},
+		{"id": "xpander", "body": "mpv", "display_name": "Xpander", "brand": "Mitsubishi", "tier": 3, "base_price": 480000000, "unlock_level": 4, "shape": {"length": 4595, "width": 1750}},
+		{"id": "civic", "body": "sedan", "display_name": "Civic", "brand": "Honda", "tier": 2, "base_price": 580000000, "unlock_level": 5, "shape": {"length": 4678, "width": 1802}},
+		{"id": "cx5", "body": "suv", "display_name": "CX-5", "brand": "Mazda", "tier": 3, "base_price": 680000000, "unlock_level": 6, "shape": {"length": 4590, "width": 1845, "sunroof": true}},
+		{"id": "ranger", "body": "pickup", "display_name": "Ranger", "brand": "Ford", "tier": 4, "base_price": 650000000, "unlock_level": 7, "shape": {"length": 5362, "width": 1918}},
+		{"id": "camry", "body": "sedan", "display_name": "Camry", "brand": "Toyota", "tier": 2, "base_price": 850000000, "unlock_level": 8, "shape": {"length": 4885, "width": 1840, "sunroof": true}},
+		{"id": "fortuner", "body": "suv", "display_name": "Fortuner", "brand": "Toyota", "tier": 3, "base_price": 900000000, "unlock_level": 9, "shape": {"length": 4795, "width": 1855}},
+		{"id": "cclass", "body": "sedan", "display_name": "C-Class", "brand": "Mercedes", "tier": 6, "base_price": 1200000000, "unlock_level": 11, "shape": {"length": 4751, "width": 1820, "sunroof": true}},
+		{"id": "bmw3", "body": "sedan", "display_name": "320i", "brand": "BMW", "tier": 6, "base_price": 1300000000, "unlock_level": 12, "shape": {"length": 4709, "width": 1827, "grille": "kidney", "sunroof": true}}
 	]
 }

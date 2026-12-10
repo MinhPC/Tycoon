@@ -8,8 +8,10 @@ var brand: String
 var tier: int
 var base_price: int
 var unlock_level: int
-## "hatch" | "sedan" | "suv" | "pickup", quyết định hình vẽ.
+## "hatch" | "sedan" | "suv" | "mpv" | "pickup", quyết định hình vẽ.
 var body_type: String
+## Kích thước thật (mm) và chi tiết ngoại hình: length, width, grille, sunroof.
+var shape: Dictionary = {}
 var sprite_path: String
 var colors: Array[Color] = []
 
