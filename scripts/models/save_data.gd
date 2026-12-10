@@ -1,13 +1,16 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 
 var money: int = 0
 var gems: int = 0
 var level: int = 1
 var xp: int = 0
 var cars: Array[CarInstance] = []
+## Xe đang rao ở chợ, lưu lại để thoát game không đổi được xe.
+var market: Array[CarInstance] = []
+var market_refresh_unix: int = 0
 var garage_slots: int = 0
 var showroom_slots: int = 0
 var staff: Dictionary = {}
@@ -32,6 +35,8 @@ func to_dict() -> Dictionary:
 		"schema_version": SCHEMA_VERSION,
 		"money": money, "gems": gems, "level": level, "xp": xp,
 		"cars": cars.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
+		"market": market.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
+		"market_refresh_unix": market_refresh_unix,
 		"garage_slots": garage_slots, "showroom_slots": showroom_slots,
 		"staff": staff, "quests": quests, "last_exit_unix": last_exit_unix,
 		"sound_on": sound_on, "vibration_on": vibration_on,
@@ -48,6 +53,9 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	data.xp = int(d.get("xp", data.xp))
 	for car_dict: Dictionary in d.get("cars", []):
 		data.cars.append(CarInstance.from_dict(car_dict))
+	for car_dict: Dictionary in d.get("market", []):
+		data.market.append(CarInstance.from_dict(car_dict))
+	data.market_refresh_unix = int(d.get("market_refresh_unix", 0))
 	data.garage_slots = int(d.get("garage_slots", data.garage_slots))
 	data.showroom_slots = int(d.get("showroom_slots", data.showroom_slots))
 	data.staff = d.get("staff", {})
@@ -66,6 +74,10 @@ static func migrate(raw: Dictionary) -> Dictionary:
 		match version:
 			0:
 				pass # Bản 0 chưa ghi schema_version, các trường giữ nguyên.
+			1:
+				# Bản 2 thêm Chợ xe.
+				d["market"] = []
+				d["market_refresh_unix"] = 0
 		version += 1
 	d["schema_version"] = version
 	return d

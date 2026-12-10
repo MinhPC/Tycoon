@@ -3,6 +3,8 @@ extends Control
 
 const HUD_SCENE := preload("res://scenes/components/hud.tscn")
 
+const MARKET_SCENE := preload("res://scenes/market.tscn")
+
 ## [khoá dịch, vùng theo tỉ lệ màn hình, màu]
 const AREAS: Array = [
 	["AREA_OFFICE", Rect2(0.04, 0.11, 0.42, 0.14), Color(0.99, 0.80, 0.35)],
@@ -11,6 +13,9 @@ const AREAS: Array = [
 	["AREA_PARKING", Rect2(0.04, 0.66, 0.92, 0.13), Color(0.72, 0.74, 0.76)],
 	["AREA_ROAD", Rect2(0.0, 0.81, 1.0, 0.07), Color(0.36, 0.37, 0.41)],
 ]
+
+var _garage_label: Label
+var _garage_cars: HBoxContainer
 
 
 func _ready() -> void:
@@ -22,10 +27,15 @@ func _ready() -> void:
 	for area: Array in AREAS:
 		_add_area(tr(area[0]), area[1], area[2])
 
+	_add_garage_cars()
 	_add_market_button()
 
 	var hud: Control = HUD_SCENE.instantiate()
 	add_child(hud)
+
+	EventBus.cars_changed.connect(_refresh_garage)
+	EventBus.state_loaded.connect(_refresh_garage)
+	_refresh_garage()
 
 
 func _add_area(title: String, rect: Rect2, color: Color) -> void:
@@ -40,14 +50,37 @@ func _add_area(title: String, rect: Rect2, color: Color) -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	block.add_child(label)
+	if title == tr("AREA_GARAGE"):
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		_garage_label = label
 
 
 func _add_market_button() -> void:
 	var button := Button.new()
 	button.text = tr("MAIN_MARKET")
 	_place(button, Rect2(0.2, 0.9, 0.6, 0.075))
-	button.pressed.connect(func() -> void: UIManager.toast(tr("COMMON_SOON")))
+	button.pressed.connect(func() -> void: UIManager.open(MARKET_SCENE))
 	add_child(button)
+
+
+func _add_garage_cars() -> void:
+	_garage_cars = HBoxContainer.new()
+	_garage_cars.alignment = BoxContainer.ALIGNMENT_CENTER
+	_garage_cars.add_theme_constant_override("separation", 30)
+	_place(_garage_cars, Rect2(0.50, 0.15, 0.46, 0.17))
+	add_child(_garage_cars)
+
+
+func _refresh_garage() -> void:
+	for child in _garage_cars.get_children():
+		child.queue_free()
+	for car: CarInstance in GameState.data.cars:
+		if car.state == CarInstance.State.IN_GARAGE:
+			var color := Economy.model_of(car).colors[car.color_index]
+			_garage_cars.add_child(CarSprite.create(color, Vector2(110, 220)))
+	_garage_label.text = "%s %d/%d" % [tr("AREA_GARAGE"),
+			MarketSystem.count_in_state(GameState.data, CarInstance.State.IN_GARAGE),
+			GameState.data.garage_slots]
 
 
 ## Đặt control theo tỉ lệ để co giãn với mọi màn hình (aspect expand).

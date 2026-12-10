@@ -87,6 +87,22 @@ corner_radius_top_right = 48
 corner_radius_bottom_right = 48
 corner_radius_bottom_left = 48
 
+[sub_resource type="StyleBoxFlat" id="card"]
+content_margin_left = 20.0
+content_margin_top = 18.0
+content_margin_right = 20.0
+content_margin_bottom = 22.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(0.82, 0.66, 0.42, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+
 [resource]
 default_font_size = 40
 Button/colors/font_color = Color(1, 1, 1, 1)
@@ -108,5 +124,7 @@ HudLabel/colors/font_color = Color(1, 1, 1, 1)
 HudLabel/colors/font_outline_color = Color(0, 0, 0, 1)
 HudLabel/constants/outline_size = 10
 HudLabel/font_sizes/font_size = 36
+CarCard/base_type = &"PanelContainer"
+CarCard/styles/panel = SubResource("card")
 HudPill/base_type = &"PanelContainer"
 HudPill/styles/panel = SubResource("pill")

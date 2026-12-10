@@ -2,10 +2,16 @@ extends Node
 ## Nơi duy nhất thay đổi tiền, kim cương, kinh nghiệm.
 
 var balance: Dictionary = {}
+## id -> CarModel
+var models: Dictionary = {}
+
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	balance = DataLoader.load_json("res://data/balance.json")
+	models = CarCatalog.load_models()
+	_rng.randomize()
 
 
 func add_money(amount: int) -> void:
@@ -70,3 +76,56 @@ func set_sound(on: bool) -> void:
 
 func set_vibration(on: bool) -> void:
 	GameState.data.vibration_on = on
+
+
+func current_year() -> int:
+	return int(Time.get_date_dict_from_system()["year"])
+
+
+func model_of(car: CarInstance) -> CarModel:
+	return models[car.model_id]
+
+
+func estimate_value(car: CarInstance) -> int:
+	return EconomyMath.market_value(model_of(car).base_price, car, current_year(), balance)
+
+
+func inspect_fee(car: CarInstance) -> int:
+	return MarketSystem.inspect_fee(model_of(car).base_price, balance)
+
+
+func refresh_market_if_due() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	if MarketSystem.is_refresh_due(GameState.data, now, balance):
+		refresh_market()
+
+
+func refresh_market() -> void:
+	var data := GameState.data
+	data.market = MarketGenerator.generate(models, data.level, balance, current_year(), _rng)
+	data.market_refresh_unix = (int(Time.get_unix_time_from_system())
+			+ int(balance["listing"]["refresh_seconds"]))
+	SaveManager.save_game()
+	EventBus.market_changed.emit()
+
+
+func inspect_car(uid: String) -> MarketSystem.Result:
+	var car := MarketSystem.find_listing(GameState.data, uid)
+	if car == null:
+		return MarketSystem.Result.NOT_FOUND
+	var result := MarketSystem.inspect(GameState.data, uid, model_of(car).base_price, balance)
+	if result == MarketSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.market_changed.emit()
+	return result
+
+
+func buy_car(uid: String) -> MarketSystem.Result:
+	var result := MarketSystem.buy(GameState.data, uid, balance)
+	if result == MarketSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.market_changed.emit()
+		EventBus.cars_changed.emit()
+	return result

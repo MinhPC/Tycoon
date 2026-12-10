@@ -18,6 +18,8 @@ var repair_spent: int = 0
 var state: int = State.IN_MARKET
 var hidden_defect: String = ""
 var defect_revealed: bool = false
+var inspected: bool = false
+var color_index: int = 0
 
 
 func to_dict() -> Dictionary:
@@ -26,6 +28,7 @@ func to_dict() -> Dictionary:
 		"engine": engine, "body": body, "interior": interior, "tires": tires, "paint": paint,
 		"mods": mods.duplicate(), "purchase_price": purchase_price, "repair_spent": repair_spent,
 		"state": state, "hidden_defect": hidden_defect, "defect_revealed": defect_revealed,
+		"inspected": inspected, "color_index": color_index,
 	}
 
 
@@ -46,4 +49,6 @@ static func from_dict(d: Dictionary) -> CarInstance:
 	car.state = int(d.get("state", State.IN_MARKET))
 	car.hidden_defect = str(d.get("hidden_defect", ""))
 	car.defect_revealed = bool(d.get("defect_revealed", false))
+	car.inspected = bool(d.get("inspected", false))
+	car.color_index = int(d.get("color_index", 0))
 	return car

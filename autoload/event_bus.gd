@@ -6,6 +6,8 @@ signal money_changed(value: int)
 signal gems_changed(value: int)
 signal xp_changed(level: int, xp: int, xp_to_next: int)
 signal level_up(level: int)
+signal market_changed
+signal cars_changed
 signal car_sold(uid: String, price: int)
 signal repair_done(uid: String, part: String)
 ## Phát khi toàn bộ dữ liệu được nạp lại (mở game, xoá save).

@@ -20,3 +20,24 @@ SETTINGS_VIBRATION,Rung
 SETTINGS_DELETE,Xoá dữ liệu
 SETTINGS_DELETE_CONFIRM,Bấm lần nữa để xoá
 SETTINGS_DELETED,Đã xoá dữ liệu
+MARKET_TITLE,Chợ xe
+MARKET_NEXT,Xe mới sau %s
+MARKET_REFRESH,Làm mới ngay (xem quảng cáo)
+MARKET_EMPTY,Đã hết xe. Đợi đợt sau nhé!
+CAR_INFO,"Đời %d · %s km"
+CAR_ESTIMATE,Giá thị trường: %s
+CAR_DEFECT,Lỗi: %s
+CAR_NO_DEFECT,Không phát hiện lỗi
+CAR_INSPECT,Xem kỹ %s
+CAR_BUY,MUA
+PART_ENGINE,Máy
+PART_BODY,Vỏ
+PART_INTERIOR,Nội thất
+PART_TIRES,Lốp
+PART_PAINT,Sơn
+DEFECT_GEARBOX,Hộp số trục trặc
+DEFECT_CRASH,Từng va chạm mạnh
+DEFECT_FLOOD,Từng ngập nước
+MSG_NO_MONEY,Không đủ tiền
+MSG_NO_SLOT,Gara đã đầy
+MSG_BOUGHT,Đã đưa xe về gara

@@ -18,6 +18,9 @@ func _init() -> void:
 	_test_save_recovery()
 	_test_migrate()
 	_test_font_vietnamese()
+	_test_catalog()
+	_test_listings()
+	_test_inspect_and_buy()
 	SaveStore.delete(SAVE_PATH)
 	print("%d kiểm tra, %d lỗi" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -86,10 +89,13 @@ func _test_save_round_trip() -> void:
 	car.uid = "xe1"
 	car.mods.append("mâm")
 	data.cars.append(car)
+	data.market.append(car)
+	data.market_refresh_unix = 123
 	_check(SaveStore.write(SAVE_PATH, data.to_dict()) == OK, "ghi save")
 	var loaded := SaveData.from_dict(_read()["data"], _balance)
 	_check(loaded.money == 12_345_678_901, "giữ số tiền lớn")
 	_check(loaded.cars.size() == 1 and loaded.cars[0].to_dict() == car.to_dict(), "giữ xe")
+	_check(loaded.market.size() == 1 and loaded.market_refresh_unix == 123, "giữ chợ xe")
 	_check(SaveStore.write(SAVE_PATH, data.to_dict()) == OK, "ghi đè save cũ")
 
 
@@ -105,6 +111,8 @@ func _test_save_recovery() -> void:
 func _test_migrate() -> void:
 	var data := SaveData.from_dict({"money": 5}, _balance)
 	_check(data.money == 5 and data.level == 1, "đọc save bản 0")
+	var v1 := SaveData.from_dict({"schema_version": 1, "money": 7}, _balance)
+	_check(v1.money == 7 and v1.market.is_empty(), "nâng save bản 1")
 	_check(SaveData.migrate({})["schema_version"] == SaveData.SCHEMA_VERSION, "nâng phiên bản")
 
 
@@ -124,3 +132,69 @@ func _read() -> Dictionary:
 func _write_raw(path: String, text: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(text)
+
+
+func _test_catalog() -> void:
+	var models := CarCatalog.load_models()
+	_check(models.size() == 15, "đủ 15 mẫu xe")
+	for model: CarModel in models.values():
+		_check(model.base_price > 0 and not model.colors.is_empty(), "dữ liệu " + model.id)
+
+
+func _test_listings() -> void:
+	var models := CarCatalog.load_models()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var in_range := true
+	var unlocked_only := true
+	var price_ok := true
+	var defects := 0
+	for i in 200:
+		var cars := MarketGenerator.generate(models, 1, _balance, 2026, rng)
+		in_range = in_range and cars.size() >= 3 and cars.size() <= 6
+		for car in cars:
+			var model: CarModel = models[car.model_id]
+			unlocked_only = unlocked_only and model.unlock_level <= 1
+			var real := CarInstance.from_dict(car.to_dict())
+			MarketSystem.reveal_defect(real, _balance)
+			var ratio := car.purchase_price / float(
+					EconomyMath.market_value(model.base_price, real, 2026, _balance))
+			price_ok = price_ok and ratio >= 0.549 and ratio <= 0.851
+			defects += int(not car.hidden_defect.is_empty())
+	_check(in_range, "chợ có 3-6 xe")
+	_check(unlocked_only, "chỉ rao xe đã mở khoá")
+	_check(price_ok, "giá rao 55-85% giá thật")
+	_check(defects > 0, "có xe lỗi ẩn")
+
+
+func _test_inspect_and_buy() -> void:
+	var data := SaveData.new_game(_balance)
+	for i in 3:
+		var car := _car(0.8)
+		car.uid = "c%d" % i
+		car.purchase_price = 100_000_000
+		data.market.append(car)
+	data.market[0].hidden_defect = "gearbox"
+	var money := data.money
+	_check(MarketSystem.inspect(data, "c0", 200_000_000, _balance) == MarketSystem.Result.OK,
+			"xem kỹ")
+	_check(data.money == money - 1_000_000, "trừ phí kiểm định")
+	_check(is_equal_approx(data.market[0].engine, 0.55), "lỗi ẩn làm giảm máy")
+	_check(MarketSystem.inspect(data, "c0", 200_000_000, _balance)
+			== MarketSystem.Result.ALREADY_DONE, "không thu phí hai lần")
+	_check(MarketSystem.buy(data, "c0", _balance) == MarketSystem.Result.OK, "mua xe")
+	_check(is_equal_approx(data.cars[0].engine, 0.55), "lỗi không trừ hai lần")
+	_check(data.cars[0].state == CarInstance.State.IN_GARAGE and data.market.size() == 2,
+			"xe vào gara")
+	data.money = 0
+	_check(MarketSystem.buy(data, "c1", _balance) == MarketSystem.Result.NO_MONEY, "thiếu tiền")
+	_check(data.market.size() == 2 and data.money == 0, "mua hụt không đổi gì")
+	data.money = 500_000_000
+	MarketSystem.buy(data, "c1", _balance)
+	_check(MarketSystem.buy(data, "c2", _balance) == MarketSystem.Result.NO_SLOT, "gara đầy")
+	_check(MarketSystem.buy(data, "khong-co", _balance) == MarketSystem.Result.NOT_FOUND,
+			"xe không tồn tại")
+	data.market_refresh_unix = 1000
+	_check(MarketSystem.is_refresh_due(data, 1000, _balance), "đến giờ làm mới")
+	_check(not MarketSystem.is_refresh_due(data, 900, _balance), "chưa đến giờ")
+	_check(MarketSystem.is_refresh_due(data, -90_000, _balance), "đồng hồ vặn lùi")

@@ -19,3 +19,14 @@ static func short(value: int) -> String:
 			var number := str(whole) if decimal == 0 else "%d,%d" % [whole, decimal]
 			return sign_text + number + str(unit[1])
 	return "%s%d đ" % [sign_text, amount]
+
+
+## 85000 -> "85.000"
+static func grouped(value: int) -> String:
+	var digits := str(absi(value))
+	var result := ""
+	for i in digits.length():
+		if i > 0 and (digits.length() - i) % 3 == 0:
+			result += "."
+		result += digits[i]
+	return ("-" if value < 0 else "") + result

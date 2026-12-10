@@ -1,0 +1,20 @@
+{
+	"colors": ["#e53935", "#1e88e5", "#f5f5f5", "#37474f", "#b0bec5", "#fdd835"],
+	"models": [
+		{"id": "morning", "display_name": "Morning", "brand": "Kia", "tier": 0, "base_price": 180000000, "unlock_level": 1},
+		{"id": "i10", "display_name": "Grand i10", "brand": "Hyundai", "tier": 0, "base_price": 220000000, "unlock_level": 1},
+		{"id": "vios", "display_name": "Vios", "brand": "Toyota", "tier": 1, "base_price": 350000000, "unlock_level": 1},
+		{"id": "accent", "display_name": "Accent", "brand": "Hyundai", "tier": 1, "base_price": 330000000, "unlock_level": 1},
+		{"id": "city", "display_name": "City", "brand": "Honda", "tier": 1, "base_price": 400000000, "unlock_level": 2},
+		{"id": "mazda3", "display_name": "Mazda3", "brand": "Mazda", "tier": 2, "base_price": 480000000, "unlock_level": 3},
+		{"id": "vfe34", "display_name": "VF e34", "brand": "VinFast", "tier": 3, "base_price": 420000000, "unlock_level": 4},
+		{"id": "xpander", "display_name": "Xpander", "brand": "Mitsubishi", "tier": 3, "base_price": 480000000, "unlock_level": 4},
+		{"id": "civic", "display_name": "Civic", "brand": "Honda", "tier": 2, "base_price": 580000000, "unlock_level": 5},
+		{"id": "cx5", "display_name": "CX-5", "brand": "Mazda", "tier": 3, "base_price": 680000000, "unlock_level": 6},
+		{"id": "ranger", "display_name": "Ranger", "brand": "Ford", "tier": 4, "base_price": 650000000, "unlock_level": 7},
+		{"id": "camry", "display_name": "Camry", "brand": "Toyota", "tier": 2, "base_price": 850000000, "unlock_level": 8},
+		{"id": "fortuner", "display_name": "Fortuner", "brand": "Toyota", "tier": 3, "base_price": 900000000, "unlock_level": 9},
+		{"id": "cclass", "display_name": "C-Class", "brand": "Mercedes", "tier": 6, "base_price": 1200000000, "unlock_level": 11},
+		{"id": "bmw3", "display_name": "320i", "brand": "BMW", "tier": 6, "base_price": 1300000000, "unlock_level": 12}
+	]
+}
