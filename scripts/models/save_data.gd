@@ -1,7 +1,7 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 4
+const SCHEMA_VERSION := 5
 
 var money: int = 0
 var gems: int = 0
@@ -14,6 +14,9 @@ var market_refresh_unix: int = 0
 var garage_slots: int = 0
 var showroom_slots: int = 0
 var staff: Dictionary = {}
+## Lựa chọn tự động: id nhân viên -> bật/tắt, "budget" -> phần tiền môi giới được chi.
+var auto: Dictionary = {}
+var next_auto_buy_unix: int = 0
 var quests: Dictionary = {}
 ## Số liệu cộng dồn: sold, repairs, bought, profit.
 var stats: Dictionary = {}
@@ -54,6 +57,7 @@ func to_dict() -> Dictionary:
 		"garage_slots": garage_slots, "showroom_slots": showroom_slots,
 		"staff": staff, "quests": quests, "stats": stats, "sold_models": sold_models,
 		"achievements": achievements, "last_exit_unix": last_exit_unix,
+		"auto": auto, "next_auto_buy_unix": next_auto_buy_unix,
 		"sound_on": sound_on, "vibration_on": vibration_on,
 	}
 
@@ -81,6 +85,8 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	data.last_exit_unix = int(d.get("last_exit_unix", 0))
 	data.sound_on = bool(d.get("sound_on", true))
 	data.vibration_on = bool(d.get("vibration_on", true))
+	data.auto = d.get("auto", {})
+	data.next_auto_buy_unix = int(d.get("next_auto_buy_unix", 0))
 	return data
 
 
@@ -100,7 +106,7 @@ static func parse_import(text: String, balance: Dictionary, models: Dictionary) 
 		for car: Variant in d.get(key, []):
 			if not car is Dictionary or not models.has(car.get("model_id")):
 				return null
-	for key: String in ["staff", "quests", "stats", "sold_models", "achievements"]:
+	for key: String in ["staff", "quests", "stats", "sold_models", "achievements", "auto"]:
 		if not d.get(key, {}) is Dictionary:
 			return null
 	return from_dict(d, balance)
@@ -127,6 +133,9 @@ static func migrate(raw: Dictionary) -> Dictionary:
 					car["bought_parts"] = parts
 			3:
 				# Bản 4 thêm bán xe: các trường mới lấy mặc định.
+				pass
+			4:
+				# Bản 5 thêm nhân viên tự làm việc: các trường mới lấy mặc định.
 				pass
 		version += 1
 	d["schema_version"] = version

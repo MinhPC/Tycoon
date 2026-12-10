@@ -30,6 +30,7 @@ func _init() -> void:
 	_test_offline()
 	_test_guide()
 	_test_staff()
+	_test_automation()
 	_test_achievements()
 	_test_import()
 	SaveStore.delete(SAVE_PATH)
@@ -441,6 +442,62 @@ func _test_staff() -> void:
 	_check(in_range, "giá khách có thưởng")
 	data.staff = {"mechanic": 5}
 	_check(StaffSystem.hire(data, config, "mechanic") == StaffSystem.Result.MAXED, "tối đa")
+
+
+func _test_automation() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var env := {"models": CarCatalog.load_models(), "balance": _balance,
+			"staff": DataLoader.load_json("res://data/staff.json"), "year": 2026, "rng": rng}
+	var now := 1_000_000
+
+	var idle := SaveData.new_game(_balance)
+	AutomationSystem.step(idle, now, env)
+	_check(idle.cars.is_empty(), "chưa thuê ai thì không tự mua")
+
+	var data := SaveData.new_game(_balance)
+	data.money = 3_000_000_000
+	data.staff = {"mechanic": 1, "seller": 1, "broker": 1}
+	var work := AutomationSystem.empty_report()
+	AutomationSystem.step(data, now, env, work)
+	_check(work["bought"].size() == 1, "môi giới tự mua")
+	AutomationSystem.step(data, now + 10, env, work)
+	_check(work["bought"].size() == 1, "môi giới chờ giữa hai lần mua")
+	_check(work["started"] > 0, "thợ tự sửa")
+	for time in range(now + 20, now + 7200, 10):
+		AutomationSystem.step(data, time, env, work)
+	_check(not work["sold"].is_empty(), "tự trưng bày và bán")
+	_check(work["bought"].size() <= 4, "số xe mua bị giới hạn theo thời gian")
+	_check(data.money >= 0, "không âm tiền")
+
+	var poor := SaveData.new_game(_balance)
+	poor.money = 1000
+	poor.staff = {"broker": 1}
+	AutomationSystem.step(poor, now, env)
+	_check(poor.cars.is_empty() and poor.money == 1000, "không đủ tiền thì không mua")
+
+	var off := SaveData.new_game(_balance)
+	off.staff = {"broker": 1}
+	off.auto = {"broker": false}
+	AutomationSystem.step(off, now, env)
+	_check(off.cars.is_empty(), "tắt môi giới thì không mua")
+
+	var held := SaveData.new_game(_balance)
+	held.staff = {"seller": 1}
+	var car := _car(1.0)
+	car.uid = "held"
+	car.model_id = env["models"].keys()[0]
+	car.state = CarInstance.State.IN_SHOWROOM
+	held.cars.append(car)
+	CustomerSystem.unlist(held, "held")
+	AutomationSystem.step(held, now, env)
+	_check(car.state == CarInstance.State.IN_GARAGE, "xe tự cất thì không bị đưa lên lại")
+	_check(CarInstance.from_dict(car.to_dict()).hold, "giữ cờ cất xe khi lưu")
+
+	data.auto = {"budget": 0.25}
+	var copy := SaveData.from_dict(data.to_dict(), _balance)
+	_check(is_equal_approx(AutomationSystem.budget(copy, _balance), 0.25), "lưu mức chi")
+	_check(is_equal_approx(AutomationSystem.next_budget(copy, _balance), 0.5), "đổi mức chi")
 
 
 func _test_achievements() -> void:

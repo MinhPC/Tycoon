@@ -32,6 +32,23 @@ func _rebuild() -> void:
 			text = tr("STAFF_NEEDS_LEVEL") % int(entry["unlock_level"])
 		var button := UIKit.button(column, text, _hire.bind(id), 90)
 		button.disabled = level >= int(entry["max"]) or data.level < int(entry["unlock_level"])
+		if level > 0 and id in AutomationSystem.WORKERS:
+			_add_choices(column, id)
+
+
+## Phần người chơi quyết: có để nhân viên tự làm không, môi giới được chi bao nhiêu.
+func _add_choices(column: VBoxContainer, id: String) -> void:
+	var on := AutomationSystem.active(GameState.data, id)
+	UIKit.button(column, tr("STAFF_AUTO_" + id.to_upper())
+			% tr("COMMON_ON" if on else "COMMON_OFF"), func() -> void:
+		Economy.set_auto(id, not on)
+		_rebuild.call_deferred(), 90)
+	if id == "broker" and on:
+		UIKit.button(column, tr("STAFF_BUDGET")
+				% roundi(AutomationSystem.budget(GameState.data, Economy.balance) * 100),
+				func() -> void:
+			Economy.cycle_auto_budget()
+			_rebuild.call_deferred(), 90)
 
 
 func _hire(id: String) -> void:

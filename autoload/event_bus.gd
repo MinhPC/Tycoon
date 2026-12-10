@@ -15,3 +15,5 @@ signal repair_done(uid: String, part: String)
 signal state_loaded
 signal quests_changed
 signal app_resumed
+## Môi giới vừa tự mua một xe.
+signal staff_bought(uid: String)

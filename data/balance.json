@@ -57,5 +57,12 @@
 	"start": {"money": 300000000, "gems": 20, "garage_slots": 2, "showroom_slots": 2},
 	"free_reward": {"money": 10000000, "gems": 5},
 	"offline": {"max_seconds": 28800, "min_seconds": 60, "income_per_minute_per_level": 50000},
+	"auto": {
+		"offline_step_seconds": 10,
+		"buy_cooldown_seconds": 1800,
+		"buy_speedup_per_level": 0.25,
+		"default_budget": 0.5,
+		"budget_choices": [0.25, 0.5, 1.0]
+	},
 	"autosave_seconds": 30
 }

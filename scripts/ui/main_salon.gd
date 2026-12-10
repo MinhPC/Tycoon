@@ -91,6 +91,7 @@ func _ready() -> void:
 	EventBus.offer_received.connect(func(_uid: String) -> void: _refresh())
 	EventBus.repair_done.connect(_on_repair_done)
 	EventBus.car_sold.connect(_on_car_sold)
+	EventBus.staff_bought.connect(_on_staff_bought)
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.quests_changed.connect(_refresh_guide)
 	EventBus.money_changed.connect(func(_value: int) -> void: _refresh_guide())
@@ -277,6 +278,12 @@ func _on_car_sold(_uid: String, price: int) -> void:
 	UIManager.burst(UIManager.screen_point(0.5, 0.55), Color(0.35, 0.85, 0.35), 60)
 	UIManager.toast(tr("MSG_SOLD") % MoneyFormat.short(price))
 	_drive_away()
+
+
+func _on_staff_bought(uid: String) -> void:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car != null:
+		UIManager.toast(tr("MSG_STAFF_BOUGHT") % Economy.model_of(car).full_name())
 
 
 ## Xe vừa bán chạy ra khỏi salon theo đường.

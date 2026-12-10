@@ -123,10 +123,10 @@ STAFF_MECHANIC,Thợ máy
 STAFF_WASHER,Thợ rửa xe
 STAFF_SELLER,Nhân viên bán hàng
 STAFF_BROKER,Môi giới
-STAFF_INFO_MECHANIC,Sửa xe nhanh hơn %d%% mỗi cấp
+STAFF_INFO_MECHANIC,"Tự sửa xe trong gara; sửa nhanh hơn %d%% mỗi cấp"
 STAFF_INFO_WASHER,Xe sạch đẹp: khách trả cao hơn %d%% mỗi cấp
-STAFF_INFO_SELLER,"Tự chốt khi khách trả tốt (kể cả lúc vắng mặt), giá cao nhất tăng %d%% mỗi cấp"
-STAFF_INFO_BROKER,Mua xe ở chợ rẻ hơn %d%% mỗi cấp
+STAFF_INFO_SELLER,"Tự đưa xe lên sàn, chốt khi khách trả tốt; giá cao nhất tăng %d%% mỗi cấp"
+STAFF_INFO_BROKER,"Tự mua xe có lãi; giá chợ rẻ hơn %d%% mỗi cấp"
 STAFF_HIRE,Thuê · %s
 STAFF_UPGRADE,Nâng cấp · %s
 STAFF_MAXED,Đã tối đa
@@ -146,3 +146,11 @@ SETTINGS_IMPORT_CONFIRM,Bấm lần nữa để ghi đè
 SETTINGS_IMPORTED,Đã nhập save
 SETTINGS_IMPORT_BAD,Save trong bộ nhớ tạm không hợp lệ
 CAR_GONE,Xe này đã bán rồi
+STAFF_AUTO_MECHANIC,Tự sửa xe: %s
+STAFF_AUTO_SELLER,Tự trưng bày & chốt giá: %s
+STAFF_AUTO_BROKER,Tự mua xe: %s
+STAFF_BUDGET,Mỗi xe tối đa %d%% số tiền
+MSG_STAFF_BOUGHT,Môi giới vừa mua %s
+OFFLINE_BOUGHT,Môi giới đã mua %d xe
+OFFLINE_SPENT,Tiền mua và sửa: %s
+OFFLINE_WAITING,%d khách đang chờ bạn quyết giá

@@ -13,6 +13,7 @@ static func list_car(data: SaveData, uid: String, now: int, balance: Dictionary)
 	if MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM) >= data.showroom_slots:
 		return Result.NO_SLOT
 	car.state = CarInstance.State.IN_SHOWROOM
+	car.hold = false
 	car.offer = 0
 	car.next_offer_unix = now + interval(data, balance)
 	return Result.OK
@@ -25,6 +26,7 @@ static func unlist(data: SaveData, uid: String) -> Result:
 	if MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE) >= data.garage_slots:
 		return Result.NO_SLOT
 	car.state = CarInstance.State.IN_GARAGE
+	car.hold = true
 	car.offer = 0
 	car.next_offer_unix = 0
 	return Result.OK

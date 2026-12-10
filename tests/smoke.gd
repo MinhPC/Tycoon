@@ -42,7 +42,7 @@ func _run() -> void:
 	Economy.speed_up_repair(first.uid)
 	Economy.list_car(first.uid)
 	first.next_offer_unix = 0
-	Economy.tick_customers()
+	Economy.run_staff()
 	await _popup("showroom", "04_san_xe")
 	await _popup("car_detail", "05_chi_tiet",
 			func(popup: Control) -> void: popup.uid = first.uid)
@@ -74,6 +74,8 @@ func _run() -> void:
 	await _popup("staff", "15_nhan_vien")
 	Economy.hire_staff("seller")
 	Economy.hire_staff("broker")
+	Economy.hire_staff("mechanic")
+	await _popup("staff", "15b_nhan_vien_tu_dong")
 	Economy.refresh_market()
 	Economy.buy_car(GameState.data.market[0].uid)
 	var last: CarInstance = GameState.data.cars.back()
