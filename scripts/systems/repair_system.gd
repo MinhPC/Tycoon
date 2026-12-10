@@ -16,15 +16,16 @@ static func find_car(data: SaveData, uid: String) -> CarInstance:
 
 ## Trả về {"cost": int, "seconds": int} để sửa hạng mục lên 100%.
 static func quote(car: CarInstance, base_price: int, part: String, current_year: int,
-		balance: Dictionary) -> Dictionary:
+		balance: Dictionary, speed_bonus: float = 0.0) -> Dictionary:
 	var cfg: Dictionary = balance["repair"]
 	var cost := EconomyMath.repair_cost(base_price, car, part, 1.0, current_year, balance)
-	var seconds := maxi(int(cfg["min_seconds"]), ceili(cost / float(cfg["speed_per_second"])))
+	var seconds := maxi(int(cfg["min_seconds"]), ceili(
+			cost / (float(cfg["speed_per_second"]) * (1.0 + speed_bonus))))
 	return {"cost": cost, "seconds": seconds}
 
 
 static func start(data: SaveData, uid: String, base_price: int, part: String, now: int,
-		current_year: int, balance: Dictionary) -> Result:
+		current_year: int, balance: Dictionary, speed_bonus: float = 0.0) -> Result:
 	var car := find_car(data, uid)
 	if car == null or car.state != CarInstance.State.IN_GARAGE:
 		return Result.NOT_FOUND
@@ -32,7 +33,7 @@ static func start(data: SaveData, uid: String, base_price: int, part: String, no
 		return Result.BUSY
 	if float(car.get(part)) >= FULL:
 		return Result.NOTHING_TO_FIX
-	var offer := quote(car, base_price, part, current_year, balance)
+	var offer := quote(car, base_price, part, current_year, balance, speed_bonus)
 	if data.money < offer["cost"]:
 		return Result.NO_MONEY
 	data.money -= offer["cost"]

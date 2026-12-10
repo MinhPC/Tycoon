@@ -9,6 +9,7 @@ const DETAIL_SCENE := preload("res://scenes/car_detail.tscn")
 const SLOT_SCENE := preload("res://scenes/slot_shop.tscn")
 const LEVEL_SCENE := preload("res://scenes/level_up.tscn")
 const QUESTS_SCENE := preload("res://scenes/quests.tscn")
+const STAFF_SCENE := preload("res://scenes/staff.tscn")
 const OFFLINE_SCENE := preload("res://scenes/popup_offline.tscn")
 
 ## Nút dưới cùng cần chỉ tới cho từng việc.
@@ -70,6 +71,7 @@ func _ready() -> void:
 	_add_action_button("MAIN_MARKET", MARKET_SCENE)
 	_add_action_button("MAIN_GARAGE", GARAGE_SCENE)
 	_add_action_button("MAIN_SHOWROOM", SHOWROOM_SCENE)
+	_add_action_button("MAIN_STAFF", STAFF_SCENE)
 	_add_action_button("MAIN_QUESTS", QUESTS_SCENE)
 
 	_add_hint()
@@ -165,7 +167,7 @@ func _add_grid(rect: Rect2, columns: int) -> GridContainer:
 
 func _add_action_button(key: String, scene: PackedScene) -> void:
 	var button := UIKit.button(_actions, tr(key), func() -> void: UIManager.open(scene), 0)
-	button.add_theme_font_size_override("font_size", 32)
+	button.add_theme_font_size_override("font_size", 28)
 	_buttons[key] = button
 
 

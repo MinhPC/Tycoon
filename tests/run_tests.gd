@@ -29,6 +29,9 @@ func _init() -> void:
 	_test_quests()
 	_test_offline()
 	_test_guide()
+	_test_staff()
+	_test_achievements()
+	_test_import()
 	SaveStore.delete(SAVE_PATH)
 	print("%d kiểm tra, %d lỗi" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -406,3 +409,66 @@ func _test_guide() -> void:
 	data.add_stat("claimed")
 	_check(GuideSystem.tutorial_step(data) == 0
 			and GuideSystem.next_action(data, 0) == GuideSystem.Action.BUY, "hết hướng dẫn")
+
+
+func _test_staff() -> void:
+	var config := DataLoader.load_json("res://data/staff.json")
+	var data := SaveData.new_game(_balance)
+	data.money = 1_000_000_000
+	_check(StaffSystem.hire(data, config, "mechanic") == StaffSystem.Result.NO_LEVEL,
+			"chưa mở thợ máy")
+	data.level = 5
+	_check(StaffSystem.hire(data, config, "mechanic") == StaffSystem.Result.OK
+			and data.money == 920_000_000, "thuê thợ máy")
+	_check(StaffSystem.hire_cost(data, config, "mechanic") == 128_000_000, "giá nâng cấp")
+	_check(is_equal_approx(StaffSystem.effect(data, config, "mechanic"), 0.3), "hiệu quả")
+	var car := _car(0.5)
+	_check(RepairSystem.quote(car, 350_000_000, "engine", 2026, _balance, 0.3)["seconds"] == 35,
+			"thợ máy sửa nhanh hơn")
+	_check(StaffSystem.auto_sell_ratio(data, config) == 0.0, "chưa có người bán")
+	data.staff = {"washer": 2, "seller": 3.0}
+	_check(is_equal_approx(StaffSystem.auto_sell_ratio(data, config), 1.03), "ngưỡng tự bán")
+	_check(StaffSystem.offer_bonus(data, config).is_equal_approx(Vector2(0.04, 0.13)),
+			"thưởng giá khách")
+	var rng := RandomNumberGenerator.new()
+	var in_range := true
+	for i in 200:
+		var offer := CustomerSystem.make_offer(1_000_000, _balance, rng, Vector2(0.04, 0.13))
+		in_range = in_range and offer >= 890_000 and offer <= 1_280_000
+	_check(in_range, "giá khách có thưởng")
+	data.staff = {"mechanic": 5}
+	_check(StaffSystem.hire(data, config, "mechanic") == StaffSystem.Result.MAXED, "tối đa")
+
+
+func _test_achievements() -> void:
+	var config := DataLoader.load_json("res://data/achievements.json")
+	var models := CarCatalog.load_models()
+	var data := SaveData.new_game(_balance)
+	_check(AchievementSystem.claimable_count(data, models, config) == 0, "chưa có thành tựu")
+	data.add_stat("sold", 12)
+	_check(AchievementSystem.claim(data, config, "sold")["target"] == 1, "nhận bậc 1")
+	_check(AchievementSystem.claim(data, config, "sold")["target"] == 10, "nhận bậc 2")
+	_check(AchievementSystem.claim(data, config, "sold").is_empty(), "bậc 3 chưa đủ")
+	data.add_stat("profit", 20_000_000_000)
+	for i in 3:
+		AchievementSystem.claim(data, config, "profit")
+	_check(AchievementSystem.claim(data, config, "profit").is_empty(), "hết bậc")
+	_check(AchievementSystem.claim_collection(data, models, config, "Mazda").is_empty(),
+			"chưa đủ bộ")
+	data.sold_models = {"mazda3": 1, "cx5": 2}
+	_check(AchievementSystem.claim_collection(data, models, config, "Mazda")["gems"] == 10,
+			"đủ bộ Mazda")
+	_check(AchievementSystem.claim_collection(data, models, config, "Mazda").is_empty(),
+			"không nhận hai lần")
+
+
+func _test_import() -> void:
+	var models := CarCatalog.load_models()
+	var data := SaveData.new_game(_balance)
+	data.money = 99
+	var loaded := SaveData.parse_import(JSON.stringify(data.to_dict()), _balance, models)
+	_check(loaded != null and loaded.money == 99, "nhập save")
+	for bad: String in ["", "abc", "[1]", "{}", '{"schema_version": 999, "money": 1}',
+			'{"schema_version": 4, "money": 1, "cars": [{"model_id": "x"}]}',
+			'{"schema_version": 4, "money": 1, "stats": 5}']:
+		_check(SaveData.parse_import(bad, _balance, models) == null, "từ chối: " + bad)

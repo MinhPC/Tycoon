@@ -1,0 +1,18 @@
+{
+	"gems_per_brand_model": 5,
+	"achievements": [
+		{"id": "sold", "stat": "sold", "tiers": [
+			{"target": 1, "money": 5000000, "gems": 2}, {"target": 10, "money": 20000000, "gems": 5},
+			{"target": 50, "money": 80000000, "gems": 15}, {"target": 200, "money": 300000000, "gems": 40}]},
+		{"id": "repairs", "stat": "repairs", "tiers": [
+			{"target": 10, "money": 10000000, "gems": 3}, {"target": 50, "money": 40000000, "gems": 10},
+			{"target": 250, "money": 150000000, "gems": 25}]},
+		{"id": "profit", "stat": "profit", "tiers": [
+			{"target": 100000000, "money": 10000000, "gems": 3},
+			{"target": 1000000000, "money": 50000000, "gems": 10},
+			{"target": 10000000000, "money": 300000000, "gems": 40}]},
+		{"id": "level", "stat": "level", "tiers": [
+			{"target": 5, "money": 30000000, "gems": 5}, {"target": 10, "money": 100000000, "gems": 15},
+			{"target": 25, "money": 500000000, "gems": 40}]}
+	]
+}

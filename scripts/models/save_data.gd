@@ -19,6 +19,8 @@ var quests: Dictionary = {}
 var stats: Dictionary = {}
 ## Mẫu xe đã từng bán: model_id -> số lần.
 var sold_models: Dictionary = {}
+## id -> số bậc đã nhận thưởng.
+var achievements: Dictionary = {}
 var last_exit_unix: int = 0
 var sound_on: bool = true
 var vibration_on: bool = true
@@ -50,7 +52,8 @@ func to_dict() -> Dictionary:
 		"market": market.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
 		"market_refresh_unix": market_refresh_unix,
 		"garage_slots": garage_slots, "showroom_slots": showroom_slots,
-		"staff": staff, "quests": quests, "stats": stats, "sold_models": sold_models, "last_exit_unix": last_exit_unix,
+		"staff": staff, "quests": quests, "stats": stats, "sold_models": sold_models,
+		"achievements": achievements, "last_exit_unix": last_exit_unix,
 		"sound_on": sound_on, "vibration_on": vibration_on,
 	}
 
@@ -74,10 +77,33 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	data.quests = d.get("quests", {})
 	data.stats = d.get("stats", {})
 	data.sold_models = d.get("sold_models", {})
+	data.achievements = d.get("achievements", {})
 	data.last_exit_unix = int(d.get("last_exit_unix", 0))
 	data.sound_on = bool(d.get("sound_on", true))
 	data.vibration_on = bool(d.get("vibration_on", true))
 	return data
+
+
+## Đọc save dán từ ngoài vào; trả null nếu không hợp lệ.
+static func parse_import(text: String, balance: Dictionary, models: Dictionary) -> SaveData:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
+		return null
+	var d: Dictionary = json.data
+	if not d.get("schema_version") is float or not d.get("money") is float:
+		return null
+	if int(d["schema_version"]) > SCHEMA_VERSION:
+		return null
+	for key: String in ["cars", "market"]:
+		if not d.get(key, []) is Array:
+			return null
+		for car: Variant in d.get(key, []):
+			if not car is Dictionary or not models.has(car.get("model_id")):
+				return null
+	for key: String in ["staff", "quests", "stats", "sold_models", "achievements"]:
+		if not d.get(key, {}) is Dictionary:
+			return null
+	return from_dict(d, balance)
 
 
 ## Nâng save cũ lên cấu trúc hiện tại, mỗi bước một phiên bản.

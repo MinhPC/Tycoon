@@ -1,7 +1,7 @@
 extends GamePopup
 ## "Khi bạn vắng mặt": tiền đã cộng, có thể nhân đôi.
 
-## {"seconds", "income", "repairs"}
+## {"seconds", "income", "repairs", "sales", "sales_income"}
 var report: Dictionary = {}
 
 
@@ -17,6 +17,9 @@ func _ready() -> void:
 			.add_theme_color_override("font_color", Color(0.1, 0.55, 0.15))
 	if report["repairs"] > 0:
 		UIKit.label(body, tr("OFFLINE_REPAIRS") % report["repairs"], 36, true)
+	if report["sales"] > 0:
+		UIKit.label(body, tr("OFFLINE_SALES") % [report["sales"],
+				MoneyFormat.short(report["sales_income"])], 36, true)
 	add_button(tr("OFFLINE_DOUBLE"), _double)
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
 

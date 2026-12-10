@@ -6,6 +6,8 @@ var balance: Dictionary = {}
 var models: Dictionary = {}
 
 var quest_config: Dictionary = {}
+var staff_config: Dictionary = {}
+var achievement_config: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
 
@@ -15,6 +17,8 @@ func _ready() -> void:
 	models = CarCatalog.load_models()
 	_rng.randomize()
 	quest_config = DataLoader.load_json("res://data/quests.json")
+	staff_config = DataLoader.load_json("res://data/staff.json")
+	achievement_config = DataLoader.load_json("res://data/achievements.json")
 	var timer := Timer.new()
 	timer.autostart = true
 	timer.timeout.connect(_tick)
@@ -116,7 +120,8 @@ func refresh_market_if_due() -> void:
 
 func refresh_market() -> void:
 	var data := GameState.data
-	data.market = MarketGenerator.generate(models, data.level, balance, current_year(), _rng)
+	data.market = MarketGenerator.generate(models, data.level, balance, current_year(), _rng,
+			StaffSystem.effect(data, staff_config, "broker"))
 	data.market_refresh_unix = (int(Time.get_unix_time_from_system())
 			+ int(balance["listing"]["refresh_seconds"]))
 	SaveManager.save_game()
@@ -151,7 +156,8 @@ static func now_unix() -> int:
 
 
 func repair_quote(car: CarInstance, part: String) -> Dictionary:
-	return RepairSystem.quote(car, model_of(car).base_price, part, current_year(), balance)
+	return RepairSystem.quote(car, model_of(car).base_price, part, current_year(), balance,
+			_repair_speed_bonus())
 
 
 func start_repair(uid: String, part: String) -> RepairSystem.Result:
@@ -159,7 +165,7 @@ func start_repair(uid: String, part: String) -> RepairSystem.Result:
 	if car == null:
 		return RepairSystem.Result.NOT_FOUND
 	var result := RepairSystem.start(GameState.data, uid, model_of(car).base_price, part,
-			now_unix(), current_year(), balance)
+			now_unix(), current_year(), balance, _repair_speed_bonus())
 	if result == RepairSystem.Result.OK:
 		SaveManager.save_game()
 		EventBus.money_changed.emit(GameState.data.money)
@@ -246,7 +252,8 @@ func quick_sell(uid: String) -> CustomerSystem.Result:
 	return _sell(car, quick_sell_price(car))
 
 
-func _sell(car: CarInstance, price: int) -> CustomerSystem.Result:
+## `announce` = false khi bán lúc vắng mặt, để không dồn hiệu ứng.
+func _sell(car: CarInstance, price: int, announce: bool = true) -> CustomerSystem.Result:
 	var profit := price - car.capital()
 	var result := CustomerSystem.sell(GameState.data, car.uid, price)
 	if result != CustomerSystem.Result.OK:
@@ -254,7 +261,8 @@ func _sell(car: CarInstance, price: int) -> CustomerSystem.Result:
 	add_money(price)
 	add_xp(CustomerSystem.sale_xp(price, profit, balance))
 	SaveManager.save_game()
-	EventBus.car_sold.emit(car.uid, price)
+	if announce:
+		EventBus.car_sold.emit(car.uid, price)
 	EventBus.cars_changed.emit()
 	return result
 
@@ -264,11 +272,15 @@ func tick_customers() -> void:
 	for car: CarInstance in GameState.data.cars:
 		if car.state == CarInstance.State.IN_SHOWROOM:
 			values[car.uid] = estimate_value(car)
-	var arrived := CustomerSystem.tick(GameState.data, values, now_unix(), balance, _rng)
-	if arrived.is_empty():
-		return
+	var arrived := CustomerSystem.tick(GameState.data, values, now_unix(), balance, _rng,
+			StaffSystem.offer_bonus(GameState.data, staff_config))
+	var auto_ratio := StaffSystem.auto_sell_ratio(GameState.data, staff_config)
 	for uid in arrived:
-		EventBus.offer_received.emit(uid)
+		var car := RepairSystem.find_car(GameState.data, uid)
+		if auto_ratio > 0.0 and car.offer >= roundi(values[uid] * auto_ratio):
+			_sell(car, car.offer)
+		else:
+			EventBus.offer_received.emit(uid)
 
 
 func slot_offer(kind: String) -> Dictionary:
@@ -298,19 +310,33 @@ func refresh_quests() -> void:
 
 
 func claim_quest(scope: String, id: String) -> bool:
-	var reward := QuestSystem.claim(GameState.data, quest_config, scope, id)
+	return _give(QuestSystem.claim(GameState.data, quest_config, scope, id))
+
+
+func claim_achievement(id: String) -> bool:
+	return _give(AchievementSystem.claim(GameState.data, achievement_config, id))
+
+
+func claim_collection(brand: String) -> bool:
+	return _give(AchievementSystem.claim_collection(GameState.data, models, achievement_config,
+			brand))
+
+
+func _give(reward: Dictionary) -> bool:
 	if reward.is_empty():
 		return false
 	add_money(int(reward["money"]))
 	add_gems(int(reward["gems"]))
-	add_xp(int(reward["xp"]))
+	add_xp(int(reward.get("xp", 0)))
 	SaveManager.save_game()
 	EventBus.quests_changed.emit()
 	return true
 
 
+## Phần thưởng đang chờ nhận: nhiệm vụ, thành tựu và bộ sưu tập.
 func claimable_quests() -> int:
-	return QuestSystem.claimable_count(GameState.data, quest_config)
+	return (QuestSystem.claimable_count(GameState.data, quest_config)
+			+ AchievementSystem.claimable_count(GameState.data, models, achievement_config))
 
 
 ## Tính phần vắng mặt và cộng tiền ngay. Trả về {} nếu không có gì để báo.
@@ -321,6 +347,41 @@ func collect_offline() -> Dictionary:
 	if report.is_empty():
 		return {}
 	report["repairs"] = repairs
+	var sales := _sell_while_away(report["seconds"])
+	report["sales"] = sales["count"]
+	report["sales_income"] = sales["income"]
 	add_money(report["income"])
 	SaveManager.save_game()
 	return report
+
+
+func _repair_speed_bonus() -> float:
+	return StaffSystem.effect(GameState.data, staff_config, "mechanic")
+
+
+func hire_staff(id: String) -> StaffSystem.Result:
+	var result := StaffSystem.hire(GameState.data, staff_config, id)
+	if result == StaffSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.cars_changed.emit()
+	return result
+
+
+## Có nhân viên bán hàng thì mỗi xe trên sàn được chốt một lần khi vắng mặt.
+## Trả về {"count": số xe bán, "income": tiền thu}.
+func _sell_while_away(seconds: int) -> Dictionary:
+	var ratio := StaffSystem.auto_sell_ratio(GameState.data, staff_config)
+	var total := {"count": 0, "income": 0}
+	if ratio <= 0.0 or seconds < CustomerSystem.interval(GameState.data, balance):
+		return total
+	var top := (float(balance["customer"]["offer_max"])
+			+ StaffSystem.offer_bonus(GameState.data, staff_config).y)
+	for car: CarInstance in GameState.data.cars.duplicate():
+		if car.state != CarInstance.State.IN_SHOWROOM:
+			continue
+		var price := roundi(estimate_value(car) * _rng.randf_range(ratio, maxf(ratio, top)))
+		if _sell(car, price, false) == CustomerSystem.Result.OK:
+			total["count"] += 1
+			total["income"] += price
+	return total

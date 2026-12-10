@@ -62,6 +62,19 @@ func _run() -> void:
 	await _shot("14_offline")
 	UIManager.close_top()
 
+	GameState.data.level = 5
+	await _popup("staff", "15_nhan_vien")
+	Economy.hire_staff("seller")
+	Economy.hire_staff("broker")
+	Economy.refresh_market()
+	Economy.buy_car(GameState.data.market[0].uid)
+	var last: CarInstance = GameState.data.cars.back()
+	Economy.list_car(last.uid)
+	GameState.data.last_exit_unix = Economy.now_unix() - 7200
+	EventBus.app_resumed.emit()
+	await _shot("16_offline_co_ban")
+	UIManager.close_top()
+
 
 func _popup(scene: String, shot: String, setup: Callable = Callable()) -> void:
 	UIManager.open(load("res://scenes/%s.tscn" % scene), setup)

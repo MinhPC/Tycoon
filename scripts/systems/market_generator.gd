@@ -3,7 +3,7 @@ class_name MarketGenerator
 
 
 static func generate(models: Dictionary, level: int, balance: Dictionary, current_year: int,
-		rng: RandomNumberGenerator) -> Array[CarInstance]:
+		rng: RandomNumberGenerator, discount: float = 0.0) -> Array[CarInstance]:
 	var cfg: Dictionary = balance["listing"]
 	var unlocked: Array[CarModel] = []
 	for model: CarModel in models.values():
@@ -14,7 +14,9 @@ static func generate(models: Dictionary, level: int, balance: Dictionary, curren
 		return cars
 	for i in rng.randi_range(int(cfg["count_min"]), int(cfg["count_max"])):
 		var model := unlocked[rng.randi_range(0, unlocked.size() - 1)]
-		cars.append(create_listing(model, balance, current_year, rng))
+		var car := create_listing(model, balance, current_year, rng)
+		car.purchase_price = roundi(car.purchase_price * (1.0 - discount))
+		cars.append(car)
 	return cars
 
 

@@ -50,16 +50,16 @@ static func interval(data: SaveData, balance: Dictionary) -> int:
 
 
 static func make_offer(value: int, balance: Dictionary, rng: RandomNumberGenerator,
-		max_bonus: float = 0.0) -> int:
+		bonus: Vector2 = Vector2.ZERO) -> int:
 	var cfg: Dictionary = balance["customer"]
 	return roundi(value * rng.randf_range(
-			float(cfg["offer_min"]), float(cfg["offer_max"]) + max_bonus))
+			float(cfg["offer_min"]) + bonus.x, float(cfg["offer_max"]) + bonus.y))
 
 
 ## Khách mới thay giá của khách cũ. `values`: uid -> giá thị trường.
 ## Trả về uid các xe vừa có khách.
 static func tick(data: SaveData, values: Dictionary, now: int, balance: Dictionary,
-		rng: RandomNumberGenerator, max_bonus: float = 0.0) -> Array[String]:
+		rng: RandomNumberGenerator, bonus: Vector2 = Vector2.ZERO) -> Array[String]:
 	var arrived: Array[String] = []
 	var wait := interval(data, balance)
 	for car: CarInstance in data.cars:
@@ -68,7 +68,7 @@ static func tick(data: SaveData, values: Dictionary, now: int, balance: Dictiona
 		# Đồng hồ máy bị vặn lùi thì không bắt chờ quá một lượt.
 		car.next_offer_unix = mini(car.next_offer_unix, now + wait)
 		if now >= car.next_offer_unix:
-			car.offer = make_offer(values[car.uid], balance, rng, max_bonus)
+			car.offer = make_offer(values[car.uid], balance, rng, bonus)
 			car.next_offer_unix = now + wait
 			arrived.append(car.uid)
 	return arrived
