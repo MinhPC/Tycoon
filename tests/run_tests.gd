@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_guide()
 	_test_staff()
 	_test_automation()
+	_test_costs()
 	_test_achievements()
 	_test_import()
 	SaveStore.delete(SAVE_PATH)
@@ -534,6 +535,43 @@ func _test_automation() -> void:
 	var copy := SaveData.from_dict(data.to_dict(), _balance)
 	_check(is_equal_approx(AutomationSystem.budget(copy, _balance), 0.25), "lưu mức chi")
 	_check(is_equal_approx(AutomationSystem.next_budget(copy, _balance), 0.5), "đổi mức chi")
+
+
+func _test_costs() -> void:
+	var config := DataLoader.load_json("res://data/staff.json")
+	var period := int(_balance["costs"]["period_seconds"])
+	var now := 1_000_000
+	var data := SaveData.new_game(_balance)
+	data.staff = {"mechanic": 2}
+	var rent := CostSystem.rent_per_hour(data, _balance)
+	_check(rent == 4 * int(_balance["costs"]["rent_per_slot_hour"]), "mặt bằng theo slot")
+	_check(CostSystem.salaries_per_hour(data, config) == 8_000_000, "lương theo cấp")
+	var cost := CostSystem.period_cost(data, _balance, config)
+	var money := data.money
+	_check(CostSystem.tick(data, now, _balance, config) == 0, "kỳ đầu chưa thu")
+	CostSystem.tick(data, now + period, _balance, config)
+	_check(data.money == money - cost, "thu một kỳ")
+	_check(CostSystem.tick(data, now + period + 1, _balance, config) == 0, "không thu hai lần")
+	_check(CostSystem.tick(data, now + period * 1000, _balance, config) == 0, "không truy thu")
+
+	data.money = 1000
+	data.next_cost_unix = now
+	CostSystem.tick(data, now, _balance, config)
+	_check(data.money == 0 and data.debt == cost - 1000, "thiếu tiền thì ghi nợ")
+	_check(not AutomationSystem.active(data, "mechanic"), "nợ thì ngừng việc")
+	_check(CostSystem.period_cost(data, _balance, config) < cost, "ngừng việc không tính lương")
+	var copy := SaveData.from_dict(data.to_dict(), _balance)
+	_check(copy.debt == data.debt and copy.next_cost_unix == data.next_cost_unix, "lưu khoản nợ")
+	data.money = cost
+	CostSystem.tick(data, now + 1, _balance, config)
+	_check(data.debt == 0 and AutomationSystem.active(data, "mechanic"), "trả hết nợ thì làm lại")
+	var ower := SaveData.new_game(_balance)
+	ower.debt = 5_000_000
+	var work := AutomationSystem.step(ower, now, {"balance": _balance, "staff": config,
+			"models": {}, "year": 2026, "rng": RandomNumberGenerator.new()})
+	_check(work["repaid"] == 5_000_000 and work["costs"] == 0, "báo khoản vừa trả nợ")
+	StaffSystem.dismiss(data, "mechanic")
+	_check(CostSystem.salaries_per_hour(data, config) == 0, "cho nghỉ hết lương")
 
 
 func _test_achievements() -> void:

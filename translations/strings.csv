@@ -162,3 +162,11 @@ INBOX_DEAL,Môi giới xin mua (vượt mức chi)
 INBOX_DEAL_INFO,"Giá %s · sửa khoảng %s"
 INBOX_DEAL_PROFIT,Lãi dự kiến %s
 INBOX_SKIP,Bỏ qua
+STAFF_SALARY,Lương: %s/giờ
+STAFF_DISMISS,Cho nghỉ việc
+STAFF_DISMISS_CONFIRM,Bấm lần nữa để cho nghỉ
+COST_HOURLY,"Mỗi giờ: mặt bằng %s · lương %s"
+COST_DEBT,Đang nợ %s. Nhân viên ngừng làm việc.
+MSG_COSTS,Trả mặt bằng và lương: %s
+MSG_IN_DEBT,Không đủ tiền! Đang nợ %s
+OFFLINE_COSTS,Mặt bằng và lương: %s

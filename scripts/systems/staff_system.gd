@@ -39,6 +39,11 @@ static func hire(data: SaveData, config: Dictionary, id: String) -> Result:
 	return Result.OK
 
 
+## Cho nghỉ việc: không hoàn tiền thuê, hết phải trả lương.
+static func dismiss(data: SaveData, id: String) -> void:
+	data.staff.erase(id)
+
+
 ## Thợ rửa xe nâng cả giá thấp nhất lẫn cao nhất, bán hàng chỉ nâng giá cao nhất.
 static func offer_bonus(data: SaveData, config: Dictionary) -> Vector2:
 	var clean := effect(data, config, "washer")

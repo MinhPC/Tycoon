@@ -1,9 +1,12 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 6
+const SCHEMA_VERSION := 7
 
 var money: int = 0
+## Tiền mặt bằng và lương chưa trả được.
+var debt: int = 0
+var next_cost_unix: int = 0
 var gems: int = 0
 var level: int = 1
 var xp: int = 0
@@ -52,7 +55,7 @@ static func new_game(balance: Dictionary) -> SaveData:
 func to_dict() -> Dictionary:
 	return {
 		"schema_version": SCHEMA_VERSION,
-		"money": money, "gems": gems, "level": level, "xp": xp,
+		"money": money, "debt": debt, "next_cost_unix": next_cost_unix, "gems": gems, "level": level, "xp": xp,
 		"cars": cars.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
 		"market": market.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
 		"market_refresh_unix": market_refresh_unix,
@@ -71,6 +74,8 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	var data := new_game(balance)
 	data.money = int(d.get("money", data.money))
 	data.gems = int(d.get("gems", data.gems))
+	data.debt = int(d.get("debt", 0))
+	data.next_cost_unix = int(d.get("next_cost_unix", 0))
 	data.level = int(d.get("level", data.level))
 	data.xp = int(d.get("xp", data.xp))
 	for car_dict: Dictionary in d.get("cars", []):
@@ -148,6 +153,9 @@ static func migrate(raw: Dictionary) -> Dictionary:
 				pass
 			5:
 				# Bản 6 thêm xe chờ chốt mua: mặc định không có.
+				pass
+			6:
+				# Bản 7 thêm chi phí vận hành: chưa nợ, kỳ đầu tính từ lúc chơi lại.
 				pass
 		version += 1
 	d["schema_version"] = version

@@ -57,6 +57,7 @@
 	"start": {"money": 300000000, "gems": 20, "garage_slots": 2, "showroom_slots": 2},
 	"free_reward": {"money": 10000000, "gems": 5},
 	"offline": {"max_seconds": 28800, "min_seconds": 60, "income_per_minute_per_level": 50000},
+	"costs": {"period_seconds": 600, "rent_per_slot_hour": 1000000, "reserve_periods": 3},
 	"auto": {
 		"offline_step_seconds": 10,
 		"ask_ratio": 0.95,

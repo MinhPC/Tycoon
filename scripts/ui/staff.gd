@@ -2,6 +2,8 @@ extends GamePopup
 ## Thuê và nâng cấp nhân viên.
 
 var _list: VBoxContainer
+## id đang chờ bấm lần nữa để cho nghỉ.
+var _confirm := ""
 
 
 func _ready() -> void:
@@ -15,6 +17,7 @@ func _ready() -> void:
 func _rebuild() -> void:
 	UIKit.clear(_list)
 	var data := GameState.data
+	_add_costs()
 	for entry: Dictionary in Economy.staff_config["staff"]:
 		var id: String = entry["id"]
 		var level := StaffSystem.level(data, id)
@@ -24,6 +27,8 @@ func _rebuild() -> void:
 		var info := UIKit.label(column, tr("STAFF_INFO_" + id.to_upper())
 				% roundi(float(entry["effect"]) * 100), 30)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var salary := level if level > 0 else 1
+		UIKit.label(column, tr("STAFF_SALARY") % MoneyFormat.short(int(entry["salary"]) * salary), 30)
 		var text := tr("STAFF_MAXED")
 		if level < int(entry["max"]):
 			text = tr("STAFF_HIRE" if level == 0 else "STAFF_UPGRADE") % MoneyFormat.short(
@@ -34,11 +39,34 @@ func _rebuild() -> void:
 		button.disabled = level >= int(entry["max"]) or data.level < int(entry["unlock_level"])
 		if level > 0 and id in AutomationSystem.WORKERS:
 			_add_choices(column, id)
+		if level > 0:
+			UIKit.button(column, tr("STAFF_DISMISS_CONFIRM" if _confirm == id else "STAFF_DISMISS"),
+					_dismiss.bind(id), 70)
+
+
+## Tổng chi mỗi giờ và khoản đang nợ.
+func _add_costs() -> void:
+	var column := UIKit.vbox(UIKit.card(_list))
+	UIKit.label(column, tr("COST_HOURLY") % [MoneyFormat.short(Economy.rent_per_hour()),
+			MoneyFormat.short(Economy.salaries_per_hour())], 32)
+	if GameState.data.debt > 0:
+		var warning := UIKit.label(column, tr("COST_DEBT") % MoneyFormat.short(GameState.data.debt), 32)
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warning.add_theme_color_override("font_color", Color(0.8, 0.1, 0.1))
+
+
+func _dismiss(id: String) -> void:
+	if _confirm == id:
+		_confirm = ""
+		Economy.dismiss_staff(id)
+	else:
+		_confirm = id
+	_rebuild.call_deferred()
 
 
 ## Phần người chơi quyết: có để nhân viên tự làm không, môi giới được chi bao nhiêu.
 func _add_choices(column: VBoxContainer, id: String) -> void:
-	var on := AutomationSystem.active(GameState.data, id)
+	var on := AutomationSystem.chosen(GameState.data, id)
 	UIKit.button(column, tr("STAFF_AUTO_" + id.to_upper())
 			% tr("COMMON_ON" if on else "COMMON_OFF"), func() -> void:
 		Economy.set_auto(id, not on)

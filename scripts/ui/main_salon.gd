@@ -101,6 +101,7 @@ func _ready() -> void:
 	EventBus.staff_bought.connect(_on_staff_bought)
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.inbox_changed.connect(_refresh)
+	EventBus.costs_paid.connect(_on_costs_paid)
 	EventBus.quests_changed.connect(_refresh_guide)
 	EventBus.money_changed.connect(func(_value: int) -> void: _refresh_guide())
 	EventBus.app_resumed.connect(_welcome_back)
@@ -295,6 +296,12 @@ func _on_staff_bought(uid: String) -> void:
 	var car := RepairSystem.find_car(GameState.data, uid)
 	if car != null:
 		UIManager.toast(tr("MSG_STAFF_BOUGHT") % Economy.model_of(car).full_name())
+
+
+func _on_costs_paid(amount: int) -> void:
+	var debt := GameState.data.debt
+	UIManager.toast(tr("MSG_COSTS") % MoneyFormat.short(amount) if debt <= 0
+			else tr("MSG_IN_DEBT") % MoneyFormat.short(debt))
 
 
 ## Xe vừa bán chạy ra khỏi salon theo đường.

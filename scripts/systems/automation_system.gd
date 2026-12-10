@@ -9,8 +9,14 @@ const PARTS: Array[String] = ["engine", "body", "interior", "tires", "paint"]
 const WORKERS: Array[String] = ["mechanic", "seller", "broker"]
 
 
+## Đang nợ lương hoặc tiền mặt bằng thì không ai tự làm việc.
 static func active(data: SaveData, id: String) -> bool:
-	return StaffSystem.level(data, id) > 0 and bool(data.auto.get(id, true))
+	return data.debt <= 0 and StaffSystem.level(data, id) > 0 and chosen(data, id)
+
+
+## Người chơi có bật việc này không.
+static func chosen(data: SaveData, id: String) -> bool:
+	return bool(data.auto.get(id, true))
 
 
 ## Phần số tiền môi giới được phép dùng cho một chiếc.
@@ -37,7 +43,7 @@ static func buy_cooldown(data: SaveData, balance: Dictionary) -> int:
 
 static func empty_report() -> Dictionary:
 	return {"repaired": [], "sold": [], "offers": [], "bought": [], "listed": 0, "started": 0,
-			"spent": 0, "visits": 0, "deal": false, "market_changed": false}
+			"spent": 0, "visits": 0, "deal": false, "costs": 0, "repaid": 0, "market_changed": false}
 
 
 ## Số việc đang chờ người chơi chốt: giá khách trả và xe môi giới xin mua.
@@ -63,6 +69,10 @@ static func accept_deal(data: SaveData, balance: Dictionary) -> MarketSystem.Res
 ## Một lượt làm việc; ghi dồn kết quả vào `report`.
 static func step(data: SaveData, now: int, env: Dictionary,
 		report: Dictionary = empty_report()) -> Dictionary:
+	var owed := data.debt
+	var cost := CostSystem.tick(data, now, env["balance"], env["staff"])
+	report["costs"] += cost
+	report["repaid"] += owed + cost - data.debt
 	report["repaired"].append_array(RepairSystem.finish_due(data, now))
 	_serve_customers(data, now, env, report)
 	if active(data, "seller"):
@@ -182,6 +192,9 @@ static func _buy(data: SaveData, now: int, env: Dictionary, report: Dictionary) 
 	for car: CarInstance in data.cars:
 		if car.state == CarInstance.State.IN_GARAGE:
 			reserved += _full_repair_cost(car, env)
+	# Chừa thêm vài kỳ mặt bằng và lương.
+	reserved += (CostSystem.period_cost(data, balance, env["staff"])
+			* int(balance["costs"]["reserve_periods"]))
 	var spendable := data.money - reserved
 	var limit := mini(int(data.money * budget(data, balance)), spendable)
 	var best: CarInstance = null

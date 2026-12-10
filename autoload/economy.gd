@@ -304,6 +304,12 @@ func _apply_staff_work(work: Dictionary, announce: bool) -> void:
 			EventBus.car_sold.emit(sale["uid"], sale["price"])
 		for uid: String in work["bought"]:
 			EventBus.staff_bought.emit(uid)
+	# Trả nợ cũ cũng trừ tiền dù kỳ này không phát sinh chi phí.
+	if work["costs"] > 0 or work["repaid"] > 0:
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		if announce and work["costs"] > 0:
+			EventBus.costs_paid.emit(work["costs"])
 	if announce and (work["visits"] > 0 or work["deal"]):
 		EventBus.inbox_changed.emit()
 	if work["market_changed"]:
@@ -313,6 +319,20 @@ func _apply_staff_work(work: Dictionary, announce: bool) -> void:
 	if announce:
 		for uid: String in work["offers"]:
 			EventBus.offer_received.emit(uid)
+
+
+func rent_per_hour() -> int:
+	return CostSystem.rent_per_hour(GameState.data, balance)
+
+
+func salaries_per_hour() -> int:
+	return CostSystem.salaries_per_hour(GameState.data, staff_config)
+
+
+func dismiss_staff(id: String) -> void:
+	StaffSystem.dismiss(GameState.data, id)
+	SaveManager.save_game()
+	EventBus.cars_changed.emit()
 
 
 ## Đồng ý hoặc bỏ chiếc xe môi giới xin mua.
@@ -411,6 +431,7 @@ func collect_offline() -> Dictionary:
 	report["repairs"] = work["repaired"].size()
 	report["bought"] = work["bought"].size()
 	report["spent"] = work["spent"]
+	report["costs"] = work["costs"]
 	report["sales"] = work["sold"].size()
 	report["sales_income"] = 0
 	for sale: Dictionary in work["sold"]:
@@ -418,6 +439,7 @@ func collect_offline() -> Dictionary:
 	_apply_staff_work(work, false)
 	report["repairs"] += finish_due_repairs()
 	report["pending"] = AutomationSystem.pending_count(GameState.data)
+	report["debt"] = GameState.data.debt
 	add_money(report["income"])
 	SaveManager.save_game()
 	EventBus.inbox_changed.emit()

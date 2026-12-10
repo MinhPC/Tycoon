@@ -19,3 +19,5 @@ signal app_resumed
 signal staff_bought(uid: String)
 ## Việc chờ người chơi chốt vừa thay đổi.
 signal inbox_changed
+## Vừa trả tiền mặt bằng và lương.
+signal costs_paid(amount: int)

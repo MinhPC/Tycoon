@@ -1,9 +1,9 @@
 {
 	"staff": [
-		{"id": "mechanic", "unlock_level": 2, "base_cost": 80000000, "growth": 1.6, "max": 5, "effect": 0.3},
-		{"id": "washer", "unlock_level": 3, "base_cost": 120000000, "growth": 1.6, "max": 5, "effect": 0.02},
-		{"id": "seller", "unlock_level": 4, "base_cost": 200000000, "growth": 1.6, "max": 5, "effect": 0.03},
-		{"id": "broker", "unlock_level": 5, "base_cost": 250000000, "growth": 1.6, "max": 5, "effect": 0.02}
+		{"id": "mechanic", "salary": 4000000, "unlock_level": 2, "base_cost": 80000000, "growth": 1.6, "max": 5, "effect": 0.3},
+		{"id": "washer", "salary": 6000000, "unlock_level": 3, "base_cost": 120000000, "growth": 1.6, "max": 5, "effect": 0.02},
+		{"id": "seller", "salary": 10000000, "unlock_level": 4, "base_cost": 200000000, "growth": 1.6, "max": 5, "effect": 0.03},
+		{"id": "broker", "salary": 12000000, "unlock_level": 5, "base_cost": 250000000, "growth": 1.6, "max": 5, "effect": 0.02}
 	],
 	"auto_sell_ratio": 1.05
 }
