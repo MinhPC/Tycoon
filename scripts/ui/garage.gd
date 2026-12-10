@@ -2,6 +2,7 @@ extends GamePopup
 ## Gara: danh sách xe đang nằm trong gara.
 
 const CARD_SCENE := preload("res://scenes/components/garage_card.tscn")
+const DETAIL_SCENE := preload("res://scenes/car_detail.tscn")
 
 var _list: VBoxContainer
 
@@ -49,6 +50,8 @@ func _rebuild() -> void:
 		card.setup(car)
 		card.repair_requested.connect(_on_repair)
 		card.rush_requested.connect(_on_rush)
+		card.list_requested.connect(_on_list)
+		card.detail_requested.connect(_on_detail)
 		_list.add_child(card)
 	if _list.get_child_count() == 0:
 		var label := Label.new()
@@ -66,3 +69,15 @@ func _on_repair(uid: String, part: String) -> void:
 func _on_rush(uid: String) -> void:
 	if Economy.speed_up_repair(uid) == RepairSystem.Result.NO_GEMS:
 		UIManager.toast(tr("MSG_NO_GEMS"))
+
+
+func _on_list(uid: String) -> void:
+	var result := Economy.list_car(uid)
+	if result == CustomerSystem.Result.NO_SLOT:
+		UIManager.toast(tr("MSG_NO_SHOWROOM_SLOT"))
+	elif result == CustomerSystem.Result.OK:
+		UIManager.toast(tr("MSG_LISTED"))
+
+
+func _on_detail(uid: String) -> void:
+	UIManager.open(DETAIL_SCENE, func(popup: Control) -> void: popup.uid = uid)

@@ -1,7 +1,7 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
 
 var money: int = 0
 var gems: int = 0
@@ -15,9 +15,21 @@ var garage_slots: int = 0
 var showroom_slots: int = 0
 var staff: Dictionary = {}
 var quests: Dictionary = {}
+## Số liệu cộng dồn: sold, repairs, bought, profit.
+var stats: Dictionary = {}
+## Mẫu xe đã từng bán: model_id -> số lần.
+var sold_models: Dictionary = {}
 var last_exit_unix: int = 0
 var sound_on: bool = true
 var vibration_on: bool = true
+
+
+func stat(key: String) -> int:
+	return int(stats.get(key, 0))
+
+
+func add_stat(key: String, amount: int = 1) -> void:
+	stats[key] = stat(key) + amount
 
 
 static func new_game(balance: Dictionary) -> SaveData:
@@ -38,7 +50,7 @@ func to_dict() -> Dictionary:
 		"market": market.map(func(c: CarInstance) -> Dictionary: return c.to_dict()),
 		"market_refresh_unix": market_refresh_unix,
 		"garage_slots": garage_slots, "showroom_slots": showroom_slots,
-		"staff": staff, "quests": quests, "last_exit_unix": last_exit_unix,
+		"staff": staff, "quests": quests, "stats": stats, "sold_models": sold_models, "last_exit_unix": last_exit_unix,
 		"sound_on": sound_on, "vibration_on": vibration_on,
 	}
 
@@ -60,6 +72,8 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	data.showroom_slots = int(d.get("showroom_slots", data.showroom_slots))
 	data.staff = d.get("staff", {})
 	data.quests = d.get("quests", {})
+	data.stats = d.get("stats", {})
+	data.sold_models = d.get("sold_models", {})
 	data.last_exit_unix = int(d.get("last_exit_unix", 0))
 	data.sound_on = bool(d.get("sound_on", true))
 	data.vibration_on = bool(d.get("vibration_on", true))
@@ -85,6 +99,9 @@ static func migrate(raw: Dictionary) -> Dictionary:
 					for part: String in ["engine", "body", "interior", "tires", "paint"]:
 						parts[part] = car.get(part, 1.0)
 					car["bought_parts"] = parts
+			3:
+				# Bản 4 thêm bán xe: các trường mới lấy mặc định.
+				pass
 		version += 1
 	d["schema_version"] = version
 	return d

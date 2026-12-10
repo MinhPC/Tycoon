@@ -1,0 +1,99 @@
+class_name CustomerSystem
+## Khách xem xe trên sàn, trả giá và mua. Thời gian tính bằng đồng hồ thật.
+
+enum Result { OK, NOT_FOUND, NO_SLOT, NO_OFFER, BUSY }
+
+
+static func list_car(data: SaveData, uid: String, now: int, balance: Dictionary) -> Result:
+	var car := RepairSystem.find_car(data, uid)
+	if car == null or car.state != CarInstance.State.IN_GARAGE:
+		return Result.NOT_FOUND
+	if not car.repair_part.is_empty():
+		return Result.BUSY
+	if MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM) >= data.showroom_slots:
+		return Result.NO_SLOT
+	car.state = CarInstance.State.IN_SHOWROOM
+	car.offer = 0
+	car.next_offer_unix = now + interval(data, balance)
+	return Result.OK
+
+
+static func unlist(data: SaveData, uid: String) -> Result:
+	var car := RepairSystem.find_car(data, uid)
+	if car == null or car.state != CarInstance.State.IN_SHOWROOM:
+		return Result.NOT_FOUND
+	if MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE) >= data.garage_slots:
+		return Result.NO_SLOT
+	car.state = CarInstance.State.IN_GARAGE
+	car.offer = 0
+	car.next_offer_unix = 0
+	return Result.OK
+
+
+static func reject(data: SaveData, uid: String, now: int, balance: Dictionary) -> Result:
+	var car := RepairSystem.find_car(data, uid)
+	if car == null or car.state != CarInstance.State.IN_SHOWROOM:
+		return Result.NOT_FOUND
+	if car.offer <= 0:
+		return Result.NO_OFFER
+	car.offer = 0
+	car.next_offer_unix = now + interval(data, balance)
+	return Result.OK
+
+
+## Giây giữa hai lượt khách; bán càng nhiều (danh tiếng) khách tới càng nhanh.
+static func interval(data: SaveData, balance: Dictionary) -> int:
+	var cfg: Dictionary = balance["customer"]
+	var cut := float(cfg["interval_cut_per_sale"]) * data.stat("sold")
+	return maxi(int(cfg["min_interval_seconds"]),
+			roundi(float(cfg["interval_seconds"]) * (1.0 - cut)))
+
+
+static func make_offer(value: int, balance: Dictionary, rng: RandomNumberGenerator,
+		max_bonus: float = 0.0) -> int:
+	var cfg: Dictionary = balance["customer"]
+	return roundi(value * rng.randf_range(
+			float(cfg["offer_min"]), float(cfg["offer_max"]) + max_bonus))
+
+
+## Khách mới thay giá của khách cũ. `values`: uid -> giá thị trường.
+## Trả về uid các xe vừa có khách.
+static func tick(data: SaveData, values: Dictionary, now: int, balance: Dictionary,
+		rng: RandomNumberGenerator, max_bonus: float = 0.0) -> Array[String]:
+	var arrived: Array[String] = []
+	var wait := interval(data, balance)
+	for car: CarInstance in data.cars:
+		if car.state != CarInstance.State.IN_SHOWROOM:
+			continue
+		# Đồng hồ máy bị vặn lùi thì không bắt chờ quá một lượt.
+		car.next_offer_unix = mini(car.next_offer_unix, now + wait)
+		if now >= car.next_offer_unix:
+			car.offer = make_offer(values[car.uid], balance, rng, max_bonus)
+			car.next_offer_unix = now + wait
+			arrived.append(car.uid)
+	return arrived
+
+
+static func quick_price(value: int, balance: Dictionary) -> int:
+	return roundi(value * float(balance["customer"]["quick_sell_ratio"]))
+
+
+static func sale_xp(price: int, profit: int, balance: Dictionary) -> int:
+	var cfg: Dictionary = balance["xp"]
+	@warning_ignore("integer_division")
+	return price / int(cfg["price_per_point"]) + maxi(0, profit) / int(cfg["profit_per_point"])
+
+
+## Xe bán đi được xoá khỏi save, chỉ giữ số liệu. Tiền do Economy cộng.
+static func sell(data: SaveData, uid: String, price: int) -> Result:
+	var car := RepairSystem.find_car(data, uid)
+	if car == null:
+		return Result.NOT_FOUND
+	if not car.repair_part.is_empty():
+		return Result.BUSY
+	data.add_stat("sold")
+	data.add_stat("profit", price - car.capital())
+	data.sold_models[car.model_id] = int(data.sold_models.get(car.model_id, 0)) + 1
+	car.state = CarInstance.State.SOLD
+	data.cars.erase(car)
+	return Result.OK

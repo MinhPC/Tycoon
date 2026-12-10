@@ -21,8 +21,11 @@ func _notification(what: int) -> void:
 
 
 ## Mở scene popup có script gốc là Popup (xem scripts/ui/popup_panel.gd).
-func open(scene: PackedScene) -> Control:
+## `setup` được gọi trước khi popup vào cây node, để truyền dữ liệu.
+func open(scene: PackedScene, setup: Callable = Callable()) -> Control:
 	var popup: Control = scene.instantiate()
+	if setup.is_valid():
+		setup.call(popup)
 	add_child(popup)
 	_stack.append(popup)
 	popup.modulate.a = 0.0
@@ -59,6 +62,52 @@ func toast(message: String) -> void:
 	tween.tween_property(label, "position:y", screen.y * 0.62, 0.9)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.5)
 	tween.tween_callback(label.queue_free)
+
+
+## Số tiền bay lên giữa màn hình.
+func float_money(amount: int) -> void:
+	var label := Label.new()
+	label.text = "+" + MoneyFormat.short(amount)
+	label.theme_type_variation = &"HudLabel"
+	label.add_theme_font_size_override("font_size", 90)
+	label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.4))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	var screen := get_viewport().get_visible_rect().size
+	label.size = Vector2(screen.x, 110)
+	label.position = Vector2(0, screen.y * 0.45)
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", screen.y * 0.12, 1.1) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.3).set_delay(0.8)
+	tween.tween_callback(label.queue_free)
+
+
+## Chùm hạt bung ra một lần (tiền, lấp lánh) tại `at`.
+func burst(at: Vector2, color: Color, amount: int = 40) -> void:
+	var particles := CPUParticles2D.new()
+	particles.position = at
+	particles.one_shot = true
+	particles.explosiveness = 0.9
+	particles.amount = amount
+	particles.lifetime = 1.0
+	particles.direction = Vector2.UP
+	particles.spread = 80.0
+	particles.initial_velocity_min = 400.0
+	particles.initial_velocity_max = 900.0
+	particles.gravity = Vector2(0, 1500)
+	particles.scale_amount_min = 12.0
+	particles.scale_amount_max = 22.0
+	particles.angle_max = 90.0
+	particles.color = color
+	add_child(particles)
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+
+
+func screen_point(x_ratio: float, y_ratio: float) -> Vector2:
+	return get_viewport().get_visible_rect().size * Vector2(x_ratio, y_ratio)
 
 
 func _on_node_added(node: Node) -> void:

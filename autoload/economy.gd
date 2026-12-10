@@ -14,8 +14,13 @@ func _ready() -> void:
 	_rng.randomize()
 	var timer := Timer.new()
 	timer.autostart = true
-	timer.timeout.connect(finish_due_repairs)
+	timer.timeout.connect(_tick)
 	add_child(timer)
+
+
+func _tick() -> void:
+	finish_due_repairs()
+	tick_customers()
 
 
 func add_money(amount: int) -> void:
@@ -128,6 +133,7 @@ func inspect_car(uid: String) -> MarketSystem.Result:
 func buy_car(uid: String) -> MarketSystem.Result:
 	var result := MarketSystem.buy(GameState.data, uid, balance)
 	if result == MarketSystem.Result.OK:
+		GameState.data.add_stat("bought")
 		SaveManager.save_game()
 		EventBus.money_changed.emit(GameState.data.money)
 		EventBus.market_changed.emit()
@@ -167,6 +173,7 @@ func speed_up_repair(uid: String) -> RepairSystem.Result:
 	var part := car.repair_part
 	var result := RepairSystem.speed_up(GameState.data, uid, now_unix(), balance)
 	if result == RepairSystem.Result.OK:
+		_on_repaired()
 		SaveManager.save_game()
 		EventBus.gems_changed.emit(GameState.data.gems)
 		EventBus.repair_done.emit(uid, part)
@@ -178,7 +185,80 @@ func finish_due_repairs() -> void:
 	var done := RepairSystem.finish_due(GameState.data, now_unix())
 	if done.is_empty():
 		return
+	for job in done:
+		_on_repaired()
 	SaveManager.save_game()
 	for job in done:
 		EventBus.repair_done.emit(job["uid"], job["part"])
 	EventBus.cars_changed.emit()
+
+
+func _on_repaired() -> void:
+	GameState.data.add_stat("repairs")
+	add_xp(int(balance["xp"]["per_repair"]))
+
+
+func list_car(uid: String) -> CustomerSystem.Result:
+	return _after_car_move(CustomerSystem.list_car(GameState.data, uid, now_unix(), balance))
+
+
+func unlist_car(uid: String) -> CustomerSystem.Result:
+	return _after_car_move(CustomerSystem.unlist(GameState.data, uid))
+
+
+func reject_offer(uid: String) -> CustomerSystem.Result:
+	return _after_car_move(CustomerSystem.reject(GameState.data, uid, now_unix(), balance))
+
+
+func _after_car_move(result: CustomerSystem.Result) -> CustomerSystem.Result:
+	if result == CustomerSystem.Result.OK:
+		SaveManager.save_game()
+		EventBus.cars_changed.emit()
+	return result
+
+
+func quick_sell_price(car: CarInstance) -> int:
+	return CustomerSystem.quick_price(estimate_value(car), balance)
+
+
+## Bán cho khách đang trả giá.
+func sell_to_customer(uid: String) -> CustomerSystem.Result:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null or car.state != CarInstance.State.IN_SHOWROOM:
+		return CustomerSystem.Result.NOT_FOUND
+	if car.offer <= 0:
+		return CustomerSystem.Result.NO_OFFER
+	return _sell(car, car.offer)
+
+
+## Bán ngay cho thương lái, rẻ hơn khách lẻ.
+func quick_sell(uid: String) -> CustomerSystem.Result:
+	var car := RepairSystem.find_car(GameState.data, uid)
+	if car == null:
+		return CustomerSystem.Result.NOT_FOUND
+	return _sell(car, quick_sell_price(car))
+
+
+func _sell(car: CarInstance, price: int) -> CustomerSystem.Result:
+	var profit := price - car.capital()
+	var result := CustomerSystem.sell(GameState.data, car.uid, price)
+	if result != CustomerSystem.Result.OK:
+		return result
+	add_money(price)
+	add_xp(CustomerSystem.sale_xp(price, profit, balance))
+	SaveManager.save_game()
+	EventBus.car_sold.emit(car.uid, price)
+	EventBus.cars_changed.emit()
+	return result
+
+
+func tick_customers() -> void:
+	var values := {}
+	for car: CarInstance in GameState.data.cars:
+		if car.state == CarInstance.State.IN_SHOWROOM:
+			values[car.uid] = estimate_value(car)
+	var arrived := CustomerSystem.tick(GameState.data, values, now_unix(), balance, _rng)
+	if arrived.is_empty():
+		return
+	for uid in arrived:
+		EventBus.offer_received.emit(uid)

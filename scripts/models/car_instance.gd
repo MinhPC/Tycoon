@@ -26,6 +26,9 @@ var bought_parts: Dictionary = {}
 var repair_part: String = ""
 var repair_start_unix: int = 0
 var repair_end_unix: int = 0
+## Giá khách đang trả khi xe trên sàn, 0 là chưa có khách.
+var offer: int = 0
+var next_offer_unix: int = 0
 
 
 func to_dict() -> Dictionary:
@@ -37,6 +40,7 @@ func to_dict() -> Dictionary:
 		"inspected": inspected, "color_index": color_index,
 		"bought_parts": bought_parts.duplicate(), "repair_part": repair_part,
 		"repair_start_unix": repair_start_unix, "repair_end_unix": repair_end_unix,
+		"offer": offer, "next_offer_unix": next_offer_unix,
 	}
 
 
@@ -63,7 +67,13 @@ static func from_dict(d: Dictionary) -> CarInstance:
 	car.repair_part = str(d.get("repair_part", ""))
 	car.repair_start_unix = int(d.get("repair_start_unix", 0))
 	car.repair_end_unix = int(d.get("repair_end_unix", 0))
+	car.offer = int(d.get("offer", 0))
+	car.next_offer_unix = int(d.get("next_offer_unix", 0))
 	return car
+
+
+func capital() -> int:
+	return purchase_price + repair_spent
 
 
 func snapshot_parts() -> Dictionary:

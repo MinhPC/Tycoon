@@ -23,6 +23,8 @@ func _init() -> void:
 	_test_inspect_and_buy()
 	_test_repair()
 	_test_migrate_repair()
+	_test_customers()
+	_test_sell()
 	SaveStore.delete(SAVE_PATH)
 	print("%d kiểm tra, %d lỗi" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -260,3 +262,60 @@ func _test_migrate_repair() -> void:
 	var old := {"schema_version": 2, "cars": [{"uid": "a", "engine": 0.4}]}
 	var data := SaveData.from_dict(old, _balance)
 	_check(data.cars[0].as_bought().engine == 0.4, "nâng save bản 2")
+
+
+func _showroom_car(data: SaveData, uid: String) -> CarInstance:
+	var car := _car(0.8)
+	car.uid = uid
+	car.model_id = "vios"
+	car.purchase_price = 200_000_000
+	car.state = CarInstance.State.IN_GARAGE
+	data.cars.append(car)
+	return car
+
+
+func _test_customers() -> void:
+	var data := SaveData.new_game(_balance)
+	var car := _showroom_car(data, "s1")
+	_showroom_car(data, "s2")
+	_showroom_car(data, "s3")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	_check(CustomerSystem.list_car(data, "s1", 1000, _balance) == CustomerSystem.Result.OK,
+			"đưa lên sàn")
+	CustomerSystem.list_car(data, "s2", 1000, _balance)
+	_check(CustomerSystem.list_car(data, "s3", 1000, _balance)
+			== CustomerSystem.Result.NO_SLOT, "sàn đầy")
+	var values := {"s1": 300_000_000, "s2": 300_000_000}
+	_check(CustomerSystem.tick(data, values, 1029, _balance, rng).is_empty(), "chưa có khách")
+	_check(CustomerSystem.tick(data, values, 1030, _balance, rng).size() == 2, "khách tới")
+	_check(car.offer >= 255_000_000 and car.offer <= 345_000_000, "giá trả 85-115%")
+	_check(CustomerSystem.reject(data, "s1", 1040, _balance) == CustomerSystem.Result.OK
+			and car.offer == 0 and car.next_offer_unix == 1070, "từ chối chờ khách khác")
+	CustomerSystem.tick(data, values, 10, _balance, rng)
+	_check(car.next_offer_unix == 40, "đồng hồ vặn lùi không kẹt khách")
+	data.garage_slots = 1
+	_check(CustomerSystem.unlist(data, "s1") == CustomerSystem.Result.NO_SLOT, "gara đầy khi cất")
+	data.garage_slots = 3
+	_check(CustomerSystem.unlist(data, "s1") == CustomerSystem.Result.OK and car.offer == 0,
+			"cất xe về gara")
+	data.add_stat("sold", 1000)
+	_check(CustomerSystem.interval(data, _balance) == 10, "khoảng chờ tối thiểu")
+
+
+func _test_sell() -> void:
+	var data := SaveData.new_game(_balance)
+	var car := _showroom_car(data, "s1")
+	car.repair_spent = 10_000_000
+	car.repair_part = "paint"
+	_check(CustomerSystem.sell(data, "s1", 1) == CustomerSystem.Result.BUSY, "đang sửa không bán")
+	car.repair_part = ""
+	_check(CustomerSystem.sell(data, "s1", 250_000_000) == CustomerSystem.Result.OK, "bán xe")
+	_check(data.cars.is_empty() and data.stat("sold") == 1, "xe rời salon")
+	_check(data.stat("profit") == 40_000_000 and data.sold_models["vios"] == 1, "ghi lãi")
+	_check(CustomerSystem.sale_xp(250_000_000, 40_000_000, _balance) == 90, "xp bán xe")
+	_check(CustomerSystem.sale_xp(250_000_000, -1, _balance) == 50, "lỗ không trừ xp")
+	_check(CustomerSystem.quick_price(200_000_000, _balance) == 130_000_000, "giá bán nhanh")
+	var loaded := SaveData.from_dict(
+			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
+	_check(loaded.stat("sold") == 1 and int(loaded.sold_models["vios"]) == 1, "lưu số liệu")

@@ -34,7 +34,16 @@
 		"min_seconds": 5,
 		"seconds_per_gem": 600
 	},
-	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.35},
+	"customer": {
+		"interval_seconds": 30,
+		"min_interval_seconds": 10,
+		"interval_cut_per_sale": 0.01,
+		"offer_min": 0.85,
+		"offer_max": 1.15,
+		"quick_sell_ratio": 0.65
+	},
+	"xp": {"price_per_point": 5000000, "profit_per_point": 1000000, "per_repair": 5},
+	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.15},
 	"start": {"money": 300000000, "gems": 20, "garage_slots": 2, "showroom_slots": 2},
 	"free_reward": {"money": 10000000, "gems": 5},
 	"autosave_seconds": 30

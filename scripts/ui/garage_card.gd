@@ -3,6 +3,8 @@ extends PanelContainer
 
 signal repair_requested(uid: String, part: String)
 signal rush_requested(uid: String)
+signal list_requested(uid: String)
+signal detail_requested(uid: String)
 
 var car: CarInstance
 
@@ -37,6 +39,11 @@ func _ready() -> void:
 		_rush_button = _make_button("", func() -> void: rush_requested.emit(car.uid))
 		column.add_child(_rush_button)
 		tick()
+	var actions := UIKit.hbox(column)
+	UIKit.button(actions, tr("CAR_DETAIL"), func() -> void: detail_requested.emit(car.uid), 90)
+	var list_button := UIKit.button(actions, tr("CAR_LIST"),
+			func() -> void: list_requested.emit(car.uid), 90)
+	list_button.disabled = not car.repair_part.is_empty()
 
 
 ## Cập nhật thanh tiến trình, không dựng lại thẻ để nút không bị mất khi đang bấm.

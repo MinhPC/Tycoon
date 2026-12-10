@@ -1,0 +1,67 @@
+extends Node
+## Chạy thử giao diện: mua → sửa → trưng bày → bán, mở các màn và chụp ảnh.
+## godot res://tests/smoke.tscn -- --save-path=user://smoke.json [--shots=<thư mục>]
+## Bỏ --shots để chạy được với --headless.
+
+var _shots := ""
+var _salon: Node
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			_shots = arg.trim_prefix("--shots=")
+	if SaveManager.save_path == SaveManager.DEFAULT_SAVE_PATH:
+		push_error("Smoke test cần --save-path để không đè save thật.")
+		get_tree().quit(1)
+		return
+	SaveManager.delete_save()
+	await _run()
+	SaveStore.delete(SaveManager.save_path)
+	print("Smoke test xong")
+	get_tree().quit()
+
+
+func _run() -> void:
+	_salon = load("res://scenes/main_salon.tscn").instantiate()
+	add_child(_salon)
+	await _shot("01_salon_moi")
+
+	Economy.refresh_market()
+	await _popup("market", "02_cho_xe")
+	var listings := GameState.data.market.duplicate()
+	listings.sort_custom(func(a: CarInstance, b: CarInstance) -> bool:
+		return a.purchase_price < b.purchase_price)
+	GameState.data.money = 3_000_000_000
+	Economy.buy_car(listings[0].uid)
+	Economy.buy_car(listings[1].uid)
+	var first: CarInstance = GameState.data.cars[0]
+	Economy.start_repair(first.uid, "engine")
+	await _popup("garage", "03_gara")
+	Economy.speed_up_repair(first.uid)
+	Economy.list_car(first.uid)
+	first.next_offer_unix = 0
+	Economy.tick_customers()
+	await _popup("showroom", "04_san_xe")
+	await _popup("car_detail", "05_chi_tiet",
+			func(popup: Control) -> void: popup.uid = first.uid)
+	await _shot("06_salon_co_khach")
+	Economy.sell_to_customer(first.uid)
+	await _shot("07_ban_xe", 0.5)
+	await _popup("shop", "08_cua_hang")
+	await _popup("settings", "09_cai_dat")
+
+
+func _popup(scene: String, shot: String, setup: Callable = Callable()) -> void:
+	UIManager.open(load("res://scenes/%s.tscn" % scene), setup)
+	await _shot(shot)
+	UIManager.close_top()
+	await get_tree().create_timer(0.2).timeout
+
+
+func _shot(file: String, wait: float = 0.5) -> void:
+	await get_tree().create_timer(wait).timeout
+	if _shots.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_shots.path_join(file + ".png"))

@@ -53,3 +53,20 @@ GARAGE_DONE,Đạt
 GARAGE_RUSH,Xong ngay · %d kim cương
 MSG_NO_GEMS,Không đủ kim cương
 MSG_REPAIR_DONE,Sửa xong: %s - %s
+MAIN_SHOWROOM,SÀN XE
+SHOWROOM_TITLE,Sàn trưng bày
+SHOWROOM_EMPTY,Chưa có xe trên sàn. Vào Gara và đưa xe lên sàn nhé!
+SHOWROOM_REPUTATION,Danh tiếng: %d
+SHOWROOM_OFFER,Khách trả: %s
+SHOWROOM_NO_OFFER,Đang chờ khách...
+SHOWROOM_PROFIT,Lãi: %s
+SHOWROOM_NEXT,Khách mới sau %s
+CAR_DETAIL,Chi tiết
+CAR_LIST,Đưa lên sàn
+CAR_UNLIST,Cất về gara
+CAR_SELL,BÁN
+CAR_REJECT,Từ chối
+CAR_QUICK_SELL,Bán nhanh %s
+MSG_NO_SHOWROOM_SLOT,Sàn trưng bày đã đầy
+MSG_LISTED,Đã đưa xe lên sàn
+MSG_SOLD,Đã bán %s

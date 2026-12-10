@@ -9,6 +9,7 @@ signal level_up(level: int)
 signal market_changed
 signal cars_changed
 signal car_sold(uid: String, price: int)
+signal offer_received(uid: String)
 signal repair_done(uid: String, part: String)
 ## Phát khi toàn bộ dữ liệu được nạp lại (mở game, xoá save).
 signal state_loaded
