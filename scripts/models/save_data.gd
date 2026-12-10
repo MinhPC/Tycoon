@@ -1,7 +1,7 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 5
+const SCHEMA_VERSION := 6
 
 var money: int = 0
 var gems: int = 0
@@ -17,6 +17,8 @@ var staff: Dictionary = {}
 ## Lựa chọn tự động: id nhân viên -> bật/tắt, "budget" -> phần tiền môi giới được chi.
 var auto: Dictionary = {}
 var next_auto_buy_unix: int = 0
+## Xe môi giới xin mua vì vượt mức chi, chờ người chơi chốt.
+var deal: CarInstance = null
 var quests: Dictionary = {}
 ## Số liệu cộng dồn: sold, repairs, bought, profit.
 var stats: Dictionary = {}
@@ -58,6 +60,7 @@ func to_dict() -> Dictionary:
 		"staff": staff, "quests": quests, "stats": stats, "sold_models": sold_models,
 		"achievements": achievements, "last_exit_unix": last_exit_unix,
 		"auto": auto, "next_auto_buy_unix": next_auto_buy_unix,
+		"deal": {} if deal == null else deal.to_dict(),
 		"sound_on": sound_on, "vibration_on": vibration_on,
 	}
 
@@ -87,6 +90,9 @@ static func from_dict(raw: Dictionary, balance: Dictionary) -> SaveData:
 	data.vibration_on = bool(d.get("vibration_on", true))
 	data.auto = d.get("auto", {})
 	data.next_auto_buy_unix = int(d.get("next_auto_buy_unix", 0))
+	var offered: Dictionary = d.get("deal", {})
+	if not offered.is_empty():
+		data.deal = CarInstance.from_dict(offered)
 	return data
 
 
@@ -106,9 +112,12 @@ static func parse_import(text: String, balance: Dictionary, models: Dictionary) 
 		for car: Variant in d.get(key, []):
 			if not car is Dictionary or not models.has(car.get("model_id")):
 				return null
-	for key: String in ["staff", "quests", "stats", "sold_models", "achievements", "auto"]:
+	for key: String in ["staff", "quests", "stats", "sold_models", "achievements", "auto", "deal"]:
 		if not d.get(key, {}) is Dictionary:
 			return null
+	var offered: Dictionary = d.get("deal", {})
+	if not offered.is_empty() and not models.has(offered.get("model_id")):
+		return null
 	return from_dict(d, balance)
 
 
@@ -136,6 +145,9 @@ static func migrate(raw: Dictionary) -> Dictionary:
 				pass
 			4:
 				# Bản 5 thêm nhân viên tự làm việc: các trường mới lấy mặc định.
+				pass
+			5:
+				# Bản 6 thêm xe chờ chốt mua: mặc định không có.
 				pass
 		version += 1
 	d["schema_version"] = version

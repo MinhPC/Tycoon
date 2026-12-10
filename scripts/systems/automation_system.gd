@@ -37,7 +37,27 @@ static func buy_cooldown(data: SaveData, balance: Dictionary) -> int:
 
 static func empty_report() -> Dictionary:
 	return {"repaired": [], "sold": [], "offers": [], "bought": [], "listed": 0, "started": 0,
-			"spent": 0, "market_changed": false}
+			"spent": 0, "visits": 0, "deal": false, "market_changed": false}
+
+
+## Số việc đang chờ người chơi chốt: giá khách trả và xe môi giới xin mua.
+static func pending_count(data: SaveData) -> int:
+	var offers := data.cars.filter(func(c: CarInstance) -> bool:
+		return c.state == CarInstance.State.IN_SHOWROOM and c.offer > 0).size()
+	return offers + (0 if data.deal == null else 1)
+
+
+static func accept_deal(data: SaveData, balance: Dictionary) -> MarketSystem.Result:
+	if data.deal == null:
+		return MarketSystem.Result.NOT_FOUND
+	var car := data.deal
+	data.market.append(car)
+	var result := MarketSystem.buy(data, car.uid, balance)
+	if result == MarketSystem.Result.OK:
+		data.deal = null
+	else:
+		data.market.erase(car)
+	return result
 
 
 ## Một lượt làm việc; ghi dồn kết quả vào `report`.
@@ -70,7 +90,8 @@ static func _full_repair_cost(car: CarInstance, env: Dictionary) -> int:
 	return total
 
 
-## Khách tới trả giá; bán hàng chốt ngay giá đủ tốt, giá thấp để người chơi quyết.
+## Khách tới trả giá. Có bán hàng thì giá tốt chốt ngay, giá lưng chừng giữ khách lại
+## chờ người chơi chốt, giá thấp từ chối luôn. Không có thì giá nào cũng để người chơi quyết.
 static func _serve_customers(data: SaveData, now: int, env: Dictionary,
 		report: Dictionary) -> void:
 	var values := {}
@@ -80,11 +101,20 @@ static func _serve_customers(data: SaveData, now: int, env: Dictionary,
 	var arrived := CustomerSystem.tick(data, values, now, env["balance"], env["rng"],
 			StaffSystem.offer_bonus(data, env["staff"]))
 	var ratio := StaffSystem.auto_sell_ratio(data, env["staff"]) if active(data, "seller") else 0.0
+	var cfg: Dictionary = env["balance"]["auto"]
+	report["visits"] += arrived.size()
 	for uid in arrived:
 		var car := RepairSystem.find_car(data, uid)
 		var price := car.offer
-		if ratio <= 0.0 or price < roundi(values[uid] * ratio):
+		if ratio <= 0.0:
 			report["offers"].append(uid)
+			continue
+		if price < roundi(values[uid] * ratio):
+			if price < roundi(values[uid] * float(cfg["ask_ratio"])):
+				car.offer = 0
+			else:
+				car.next_offer_unix = now + int(cfg["ask_wait_seconds"])
+				report["offers"].append(uid)
 			continue
 		var xp := CustomerSystem.sale_xp(price, price - car.capital(), env["balance"])
 		if CustomerSystem.sell(data, uid, price) == CustomerSystem.Result.OK:
@@ -131,7 +161,8 @@ static func _start_repairs(data: SaveData, now: int, env: Dictionary, report: Di
 				break
 
 
-## Mua chiếc lãi nhất trong tầm tiền, luôn chừa đủ tiền sửa xe đang trong gara.
+## Mua chiếc lãi nhất trong mức chi, luôn chừa đủ tiền sửa xe đang trong gara.
+## Chiếc vượt mức chi mà lãi hơn hẳn thì không tự mua, đưa ra hỏi người chơi.
 static func _buy(data: SaveData, now: int, env: Dictionary, report: Dictionary) -> void:
 	var balance: Dictionary = env["balance"]
 	var cooldown := buy_cooldown(data, balance)
@@ -151,21 +182,38 @@ static func _buy(data: SaveData, now: int, env: Dictionary, report: Dictionary) 
 	for car: CarInstance in data.cars:
 		if car.state == CarInstance.State.IN_GARAGE:
 			reserved += _full_repair_cost(car, env)
-	var limit := mini(int(data.money * budget(data, balance)), data.money - reserved)
+	var spendable := data.money - reserved
+	var limit := mini(int(data.money * budget(data, balance)), spendable)
 	var best: CarInstance = null
 	var best_gain := 0.0
+	var best_profit := 0
+	var costly: CarInstance = null
+	var costly_profit := 0
 	for car: CarInstance in data.market:
 		var repair := _full_repair_cost(car, env)
 		var total := car.purchase_price + repair
-		if total > limit or total <= 0:
+		if total > spendable or total <= 0:
 			continue
 		var fixed := CarInstance.from_dict(car.to_dict())
 		for part in PARTS:
 			fixed.set(part, 1.0)
-		var gain := float(_value(fixed, env) - total) / total
-		if gain > best_gain:
+		var profit := _value(fixed, env) - total
+		if total > limit:
+			if profit > costly_profit:
+				costly = car
+				costly_profit = profit
+		elif float(profit) / total > best_gain:
 			best = car
-			best_gain = gain
+			best_gain = float(profit) / total
+			best_profit = profit
+	if data.deal == null and costly != null and costly_profit > best_profit:
+		data.deal = costly
+		data.market.erase(costly)
+		data.next_auto_buy_unix = now + cooldown
+		report["deal"] = true
+		report["market_changed"] = true
+		if best == costly:
+			return
 	if best == null:
 		return
 	var price := best.purchase_price

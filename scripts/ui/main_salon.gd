@@ -11,6 +11,7 @@ const LEVEL_SCENE := preload("res://scenes/level_up.tscn")
 const QUESTS_SCENE := preload("res://scenes/quests.tscn")
 const STAFF_SCENE := preload("res://scenes/staff.tscn")
 const OFFLINE_SCENE := preload("res://scenes/popup_offline.tscn")
+const INBOX_SCENE := preload("res://scenes/inbox.tscn")
 
 ## Nút dưới cùng cần chỉ tới cho từng việc.
 const ACTION_BUTTONS := {
@@ -44,6 +45,7 @@ var _blocks: Dictionary = {}
 var _hint: Label
 var _hint_pill: PanelContainer
 var _arrow: GuideArrow
+var _inbox: Button
 
 
 func _ready() -> void:
@@ -83,6 +85,11 @@ func _ready() -> void:
 	_add_action_button("MAIN_STAFF", STAFF_SCENE)
 	_add_action_button("MAIN_QUESTS", QUESTS_SCENE)
 
+	_inbox = UIKit.button(self, "", func() -> void: UIManager.open(INBOX_SCENE), 0)
+	_inbox.add_theme_font_size_override("font_size", 32)
+	_place(_inbox, Rect2(0.52, 0.72, 0.44, 0.05))
+	UIKit.pulse(_inbox)
+
 	_add_hint()
 	add_child(HUD_SCENE.instantiate())
 
@@ -93,6 +100,7 @@ func _ready() -> void:
 	EventBus.car_sold.connect(_on_car_sold)
 	EventBus.staff_bought.connect(_on_staff_bought)
 	EventBus.level_up.connect(_on_level_up)
+	EventBus.inbox_changed.connect(_refresh)
 	EventBus.quests_changed.connect(_refresh_guide)
 	EventBus.money_changed.connect(func(_value: int) -> void: _refresh_guide())
 	EventBus.app_resumed.connect(_welcome_back)
@@ -214,6 +222,9 @@ func _refresh() -> void:
 	_showroom_art.indoor = zone["name"] != "ZONE_YARD"
 	_titles["AREA_SHOWROOM"].text = "%s %d/%d" % [tr(zone["name"]),
 			MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM), data.showroom_slots]
+	var pending := AutomationSystem.pending_count(data)
+	_inbox.visible = pending > 0
+	_inbox.text = tr("MAIN_INBOX") % pending
 	_refresh_guide()
 
 

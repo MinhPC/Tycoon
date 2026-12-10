@@ -494,6 +494,42 @@ func _test_automation() -> void:
 	_check(car.state == CarInstance.State.IN_GARAGE, "xe tự cất thì không bị đưa lên lại")
 	_check(CarInstance.from_dict(car.to_dict()).hold, "giữ cờ cất xe khi lưu")
 
+	var rich := SaveData.new_game(_balance)
+	rich.money = 3_000_000_000
+	rich.staff = {"broker": 1}
+	rich.auto = {"budget": 0.0}
+	var asked := AutomationSystem.step(rich, now, env)
+	_check(asked["deal"] and rich.cars.is_empty(), "vượt mức chi thì hỏi, không tự mua")
+	_check(AutomationSystem.pending_count(rich) == 1, "đếm việc chờ chốt")
+	var kept := SaveData.from_dict(rich.to_dict(), _balance)
+	_check(kept.deal != null and kept.deal.uid == rich.deal.uid, "lưu xe chờ chốt")
+	var price := rich.deal.purchase_price
+	_check(AutomationSystem.accept_deal(rich, _balance) == MarketSystem.Result.OK, "đồng ý mua")
+	_check(rich.deal == null and rich.cars.size() == 1 and rich.money == 3_000_000_000 - price,
+			"mua đúng giá")
+
+	var ask_wait := int(_balance["auto"]["ask_wait_seconds"])
+	var asking := 0
+	var declined := 0
+	for i in 40:
+		var shop := SaveData.new_game(_balance)
+		shop.staff = {"seller": 1}
+		var shown := _car(1.0)
+		shown.uid = "s%d" % i
+		shown.model_id = env["models"].keys()[0]
+		shown.state = CarInstance.State.IN_SHOWROOM
+		shop.cars.append(shown)
+		var visit := AutomationSystem.step(shop, now, env)
+		if not visit["offers"].is_empty():
+			asking += 1
+			var offer := shown.offer
+			AutomationSystem.step(shop, now + ask_wait - 1, env)
+			_check(shown.offer == offer, "khách chờ chủ chốt")
+		elif visit["sold"].is_empty():
+			declined += 1
+			_check(shown.offer == 0, "giá thấp bị từ chối")
+	_check(asking > 0 and declined > 0, "có cả giá cần hỏi và giá bỏ qua")
+
 	data.auto = {"budget": 0.25}
 	var copy := SaveData.from_dict(data.to_dict(), _balance)
 	_check(is_equal_approx(AutomationSystem.budget(copy, _balance), 0.25), "lưu mức chi")

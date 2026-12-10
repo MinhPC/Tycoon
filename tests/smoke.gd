@@ -84,6 +84,15 @@ func _run() -> void:
 	EventBus.app_resumed.emit()
 	await _shot("16_offline_co_ban")
 	UIManager.close_top()
+	GameState.data.auto["budget"] = 0.0
+	GameState.data.next_auto_buy_unix = 0
+	GameState.data.money = 5_000_000_000
+	GameState.data.garage_slots = 4
+	Economy.run_staff()
+	_expect(GameState.data.deal != null, "môi giới không hỏi xe vượt mức chi")
+	await _shot("17_salon_cho_chot")
+	await _popup("inbox", "18_cho_chot")
+	_expect(Economy.accept_deal() == MarketSystem.Result.OK, "đồng ý mua xe chờ chốt")
 
 
 func _expect(ok: bool, name: String) -> void:

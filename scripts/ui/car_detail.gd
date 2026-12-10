@@ -11,6 +11,7 @@ func _ready() -> void:
 	add_button(tr("COMMON_CLOSE"), UIManager.close_top)
 	EventBus.cars_changed.connect(_rebuild)
 	EventBus.offer_received.connect(func(_uid: String) -> void: _rebuild())
+	EventBus.inbox_changed.connect(_rebuild)
 	_rebuild()
 
 

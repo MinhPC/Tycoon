@@ -17,3 +17,5 @@ signal quests_changed
 signal app_resumed
 ## Môi giới vừa tự mua một xe.
 signal staff_bought(uid: String)
+## Việc chờ người chơi chốt vừa thay đổi.
+signal inbox_changed

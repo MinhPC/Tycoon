@@ -304,6 +304,8 @@ func _apply_staff_work(work: Dictionary, announce: bool) -> void:
 			EventBus.car_sold.emit(sale["uid"], sale["price"])
 		for uid: String in work["bought"]:
 			EventBus.staff_bought.emit(uid)
+	if announce and (work["visits"] > 0 or work["deal"]):
+		EventBus.inbox_changed.emit()
 	if work["market_changed"]:
 		EventBus.market_changed.emit()
 	if cars_changed:
@@ -311,6 +313,24 @@ func _apply_staff_work(work: Dictionary, announce: bool) -> void:
 	if announce:
 		for uid: String in work["offers"]:
 			EventBus.offer_received.emit(uid)
+
+
+## Đồng ý hoặc bỏ chiếc xe môi giới xin mua.
+func accept_deal() -> MarketSystem.Result:
+	var result := AutomationSystem.accept_deal(GameState.data, balance)
+	if result == MarketSystem.Result.OK:
+		GameState.data.add_stat("bought")
+		SaveManager.save_game()
+		EventBus.money_changed.emit(GameState.data.money)
+		EventBus.cars_changed.emit()
+		EventBus.inbox_changed.emit()
+	return result
+
+
+func reject_deal() -> void:
+	GameState.data.deal = null
+	SaveManager.save_game()
+	EventBus.inbox_changed.emit()
 
 
 func set_auto(id: String, on: bool) -> void:
@@ -397,10 +417,10 @@ func collect_offline() -> Dictionary:
 		report["sales_income"] += sale["price"]
 	_apply_staff_work(work, false)
 	report["repairs"] += finish_due_repairs()
-	report["offers"] = GameState.data.cars.filter(func(c: CarInstance) -> bool:
-		return c.state == CarInstance.State.IN_SHOWROOM and c.offer > 0).size()
+	report["pending"] = AutomationSystem.pending_count(GameState.data)
 	add_money(report["income"])
 	SaveManager.save_game()
+	EventBus.inbox_changed.emit()
 	return report
 
 
@@ -412,7 +432,7 @@ func _work_while_away(seconds: int) -> Dictionary:
 	var now := now_unix()
 	for time in range(now - seconds, now + 1, step):
 		AutomationSystem.step(GameState.data, time, env, work)
-	# Khách trả giá lúc vắng được tính lại ở cuối, không báo từng lượt.
+	# Việc chờ chốt được đếm lại ở cuối, không báo từng lượt.
 	work["offers"].clear()
 	return work
 

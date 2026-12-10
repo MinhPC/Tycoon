@@ -153,4 +153,12 @@ STAFF_BUDGET,Mỗi xe tối đa %d%% số tiền
 MSG_STAFF_BOUGHT,Môi giới vừa mua %s
 OFFLINE_BOUGHT,Môi giới đã mua %d xe
 OFFLINE_SPENT,Tiền mua và sửa: %s
-OFFLINE_WAITING,%d khách đang chờ bạn quyết giá
+OFFLINE_WAITING,%d việc đang chờ bạn chốt
+MAIN_INBOX,Chờ bạn chốt (%d)
+OFFLINE_DECIDE,Chốt ngay
+INBOX_TITLE,Chờ bạn chốt
+INBOX_EMPTY,Không có việc gì cần chốt. Nhân viên đang lo!
+INBOX_DEAL,Môi giới xin mua (vượt mức chi)
+INBOX_DEAL_INFO,"Giá %s · sửa khoảng %s"
+INBOX_DEAL_PROFIT,Lãi dự kiến %s
+INBOX_SKIP,Bỏ qua

@@ -68,7 +68,11 @@ static func tick(data: SaveData, values: Dictionary, now: int, balance: Dictiona
 		if car.state != CarInstance.State.IN_SHOWROOM:
 			continue
 		# Đồng hồ máy bị vặn lùi thì không bắt chờ quá một lượt.
-		car.next_offer_unix = mini(car.next_offer_unix, now + wait)
+		# Khách đang chờ chủ chốt giá được ở lại lâu hơn một lượt.
+		var longest := wait
+		if car.offer > 0:
+			longest = maxi(wait, int(balance["auto"]["ask_wait_seconds"]))
+		car.next_offer_unix = mini(car.next_offer_unix, now + longest)
 		if now >= car.next_offer_unix:
 			car.offer = make_offer(values[car.uid], balance, rng, bonus)
 			car.next_offer_unix = now + wait

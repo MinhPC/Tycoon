@@ -23,6 +23,7 @@ func _ready() -> void:
 
 	EventBus.cars_changed.connect(_rebuild)
 	EventBus.offer_received.connect(func(_uid: String) -> void: _rebuild())
+	EventBus.inbox_changed.connect(_rebuild)
 	_rebuild()
 
 
