@@ -75,10 +75,16 @@ func _add_card(car: CarInstance) -> void:
 		reject = UIKit.button(buttons, tr("CAR_REJECT"),
 				func() -> void: Economy.reject_offer(car.uid))
 	var sell := UIKit.button(buttons, tr("CAR_SELL"),
-			func() -> void: Economy.sell_to_customer(car.uid))
+			func() -> void: _sell(car.uid))
 	sell.disabled = car.offer <= 0
 	if reject != null and CustomerSystem.is_poor_offer(car, Economy.estimate_value(car),
 			Economy.balance):
 		UIKit.pulse(reject)
 	elif car.offer > 0 and GuideSystem.tutorial_step(GameState.data) > 0:
 		UIKit.pulse(sell)
+
+
+## Bán được thì đóng bảng để xem người mua lái xe về.
+func _sell(uid: String) -> void:
+	if Economy.sell_to_customer(uid) == CustomerSystem.Result.OK:
+		UIManager.close_all()

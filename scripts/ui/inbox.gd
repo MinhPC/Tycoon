@@ -86,7 +86,7 @@ func _add_offer(car: CarInstance) -> void:
 	var uid := car.uid
 	var buttons := UIKit.hbox(card[0])
 	UIKit.button(buttons, tr("CAR_REJECT"), func() -> void: Economy.reject_offer(uid))
-	UIKit.button(buttons, tr("CAR_SELL"), func() -> void: Economy.sell_to_customer(uid))
+	UIKit.button(buttons, tr("CAR_SELL"), func() -> void: _sell(uid))
 
 
 func _buy() -> void:
@@ -95,3 +95,9 @@ func _buy() -> void:
 		UIManager.toast(tr("MSG_NO_SLOT"))
 	elif result == MarketSystem.Result.NO_MONEY:
 		UIManager.toast(tr("MSG_NO_MONEY"))
+
+
+## Bán được thì đóng bảng để xem người mua lái xe về.
+func _sell(uid: String) -> void:
+	if Economy.sell_to_customer(uid) == CustomerSystem.Result.OK:
+		UIManager.close_all()

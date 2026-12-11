@@ -35,8 +35,13 @@ const AREAS: Array = [
 	["AREA_ROAD", Rect2(0.0, 0.815, 1.0, 0.07)],
 ]
 
-## Thời gian chiếu tiền bay và pháo giấy khi bán xe (mili giây).
-const SALE_EFFECT_MSEC := 1800
+## Vị trí làn đường theo tỉ lệ chiều cao màn hình.
+const ROAD_Y := 0.85
+## Lối đi giữa gara và sàn trưng bày.
+const AISLE_Y := 0.405
+## Nhiều xe cùng chạy thì xe sau xuất phát trễ hơn xe trước.
+const DRIVE_GAP := 0.45
+const MAX_DRIVE_DELAY := 2.0
 
 ## khoá dịch -> Label tiêu đề khu.
 var _titles: Dictionary = {}
@@ -59,6 +64,10 @@ var _level_popup: Control
 var _pending_level := 0
 var _sale_effect_until := 0
 var _was_won := false
+## uid -> trạng thái ở lần vẽ trước, để biết xe nào vừa đổi chỗ.
+var _car_states: Dictionary = {}
+## uid -> CarDrive đang chạy; ô đỗ được giấu tới khi xe tới nơi.
+var _driving: Dictionary = {}
 
 
 func _ready() -> void:
@@ -114,7 +123,7 @@ func _ready() -> void:
 	add_child(HUD_SCENE.instantiate())
 
 	EventBus.cars_changed.connect(_refresh)
-	EventBus.state_loaded.connect(_refresh)
+	EventBus.state_loaded.connect(_on_state_loaded)
 	EventBus.offer_received.connect(func(_uid: String) -> void: _refresh())
 	EventBus.repair_done.connect(_on_repair_done)
 	EventBus.car_sold.connect(_on_car_sold)
@@ -128,7 +137,7 @@ func _ready() -> void:
 	EventBus.app_resumed.connect(_welcome_back)
 	Economy.refresh_quests()
 	_was_won = GameState.data.won
-	_refresh()
+	_on_state_loaded()
 	_welcome_back.call_deferred()
 
 
@@ -245,7 +254,8 @@ func _add_grid(rect: Rect2, columns: int) -> GridContainer:
 func _showroom_cars(ambient: Control) -> Array:
 	var cars: Array = []
 	for slot in _showroom_grid.get_children():
-		if slot is SalonSlot and slot.kind == SalonSlot.Kind.CAR and not slot.is_queued_for_deletion():
+		if slot is SalonSlot and slot.kind == SalonSlot.Kind.CAR and not slot.is_queued_for_deletion() \
+				and not _driving.has(slot.get_meta("uid")):
 			cars.append({"center": slot.get_global_rect().get_center() - ambient.global_position,
 					"offer": slot.has_offer})
 	return cars
@@ -266,8 +276,19 @@ func _add_action_button(key: String, scene: PackedScene) -> void:
 	_buttons[key] = button
 
 
+## Dữ liệu nạp lại thì xe đứng sẵn tại chỗ, không chạy vào.
+func _on_state_loaded() -> void:
+	for uid: String in _driving.keys():
+		_stop_drive(uid)
+	_car_states.clear()
+	for car: CarInstance in GameState.data.cars:
+		_car_states[car.uid] = car.state
+	_refresh()
+
+
 func _refresh() -> void:
 	var data := GameState.data
+	var old_spots := _car_rects()
 	_fill_grid(_garage_grid, CarInstance.State.IN_GARAGE, "garage", data.garage_slots,
 			Vector2(130, 205))
 	_fill_grid(_showroom_grid, CarInstance.State.IN_SHOWROOM, "showroom", data.showroom_slots,
@@ -287,6 +308,7 @@ func _refresh() -> void:
 	# Chưa có quản lý thì giá khách trả đã thấy ở Sàn xe, khỏi thêm nút che bãi đỗ.
 	_inbox.visible = data.manager and pending > 0
 	_inbox.text = tr("MAIN_INBOX") % pending
+	_start_drives(old_spots)
 	_refresh_guide()
 
 
@@ -301,9 +323,12 @@ func _fill_grid(grid: GridContainer, state: CarInstance.State, kind: String, slo
 		var slot := SalonSlot.with_car(car, paint, slot_size)
 		slot.has_offer = car.offer > 0
 		var uid := car.uid
+		slot.set_meta("uid", uid)
 		slot.pressed.connect(func() -> void: UIManager.open(DETAIL_SCENE,
 				func(popup: Control) -> void: popup.uid = uid))
 		grid.add_child(slot)
+		if _driving.has(uid):
+			slot.modulate.a = 0.0
 		if not car.repair_part.is_empty():
 			slot.add_child(Smoke.create(slot_size / 2.0))
 			slot.set_meta("repairing", true)
@@ -336,7 +361,8 @@ func _add_locked_slot(grid: GridContainer, kind: String, slot_size: Vector2) -> 
 func _on_level_up(level: int) -> void:
 	var waiting := _pending_level > 0
 	_pending_level = level
-	_refresh()
+	# Vẽ lại ở cuối khung hình: xe vừa bán phải còn trên sàn để chạy ra.
+	_refresh.call_deferred()
 	if not waiting:
 		# Hoãn tới cuối khung hình để biết lượt này có bán xe hay không.
 		_open_level_popup.call_deferred()
@@ -365,14 +391,14 @@ func _on_repair_done(uid: String, part: String) -> void:
 			Economy.model_of(car).full_name(), tr("PART_" + part.to_upper())])
 
 
-func _on_car_sold(_uid: String, price: int) -> void:
-	_sale_effect_until = Time.get_ticks_msec() + SALE_EFFECT_MSEC
+func _on_car_sold(uid: String, price: int) -> void:
+	_sale_effect_until = Time.get_ticks_msec() + int(DriveOut.TOTAL_SECONDS * 1000.0)
 	AudioManager.play("cash")
 	AudioManager.vibrate(60)
 	UIManager.float_money(price)
 	UIManager.burst(UIManager.screen_point(0.5, 0.55), Color(0.35, 0.85, 0.35), 60)
 	UIManager.toast(tr("MSG_SOLD") % MoneyFormat.short(price))
-	_drive_away()
+	_drive_away(uid)
 
 
 func _on_staff_bought(uid: String) -> void:
@@ -387,19 +413,93 @@ func _on_costs_paid(amount: int) -> void:
 			else tr("MSG_IN_DEBT") % MoneyFormat.short(debt))
 
 
-## Xe vừa bán chạy ra khỏi salon theo đường.
-func _drive_away() -> void:
-	var colors: Array[Color] = Economy.models.values()[0].colors
-	var sprite := CarSprite.create(colors.pick_random(), Vector2(100, 200))
-	sprite.pivot_offset = Vector2(50, 100)
-	sprite.rotation = PI / 2.0
-	var screen := get_viewport_rect().size
-	sprite.position = Vector2(screen.x * 0.3, screen.y * 0.85 - 100)
-	_world.add_child(sprite)
-	var tween := sprite.create_tween()
-	tween.tween_property(sprite, "position:x", screen.x + 200, 1.3) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(sprite.queue_free)
+## uid -> khung của hình xe đang hiện trong các ô.
+func _car_rects() -> Dictionary:
+	var rects := {}
+	for grid: GridContainer in [_showroom_grid, _garage_grid]:
+		for slot in grid.get_children():
+			if slot.has_meta("uid") and not slot.is_queued_for_deletion():
+				rects[slot.get_meta("uid")] = slot.get_child(0).get_global_rect()
+	return rects
+
+
+func _slot_of(uid: String) -> SalonSlot:
+	for grid: GridContainer in [_showroom_grid, _garage_grid]:
+		for slot in grid.get_children():
+			if slot.get_meta("uid", "") == uid and not slot.is_queued_for_deletion():
+				return slot
+	return null
+
+
+## Xe mới về hoặc vừa chuyển khu thì cho chạy tới chỗ đỗ.
+func _start_drives(old_spots: Dictionary) -> void:
+	var states := {}
+	for car: CarInstance in GameState.data.cars:
+		states[car.uid] = car.state
+		if car.state not in [CarInstance.State.IN_GARAGE, CarInstance.State.IN_SHOWROOM] \
+				or _car_states.get(car.uid, -1) == car.state:
+			continue
+		_drive_to_slot(car, old_spots.get(car.uid, Rect2()))
+	_car_states = states
+
+
+## `from` rỗng nghĩa là xe từ ngoài đường chạy vào.
+func _drive_to_slot(car: CarInstance, from: Rect2) -> void:
+	var uid := car.uid
+	_stop_drive(uid)
+	var slot := _slot_of(uid)
+	if slot == null:
+		return
+	slot.modulate.a = 0.0
+	# Giữ chỗ trong lúc chờ các ô xếp xong, mới biết xe chạy tới đâu.
+	_driving[uid] = null
+	await get_tree().process_frame
+	slot = _slot_of(uid)
+	if slot == null or not _driving.has(uid) or _driving[uid] != null:
+		return
+	var parked: CarSprite = slot.get_child(0)
+	var paint := Economy.model_of(car).colors[car.color_index]
+	var sprite := CarSprite.for_car(car, paint, parked.size)
+	var to := parked.get_global_rect().get_center() - _world.global_position
+	var points: Array[Vector2] = []
+	var from_scale := DriveOut.ROAD_SCALE.x
+	if from.has_area():
+		var start := from.get_center() - _world.global_position
+		var aisle := size.y * AISLE_Y
+		points = [start, Vector2(start.x, aisle), Vector2(to.x, aisle), to]
+		from_scale = from.size.y / parked.size.y
+	else:
+		var road := size.y * ROAD_Y
+		points = [Vector2(-parked.size.y, road), Vector2(to.x, road), to]
+	var delay := minf((_driving.size() - 1) * DRIVE_GAP, MAX_DRIVE_DELAY)
+	var drive := CarDrive.start(_world, sprite, points, from_scale, delay)
+	_driving[uid] = drive
+	drive.arrived.connect(func() -> void:
+		_driving.erase(uid)
+		var arrived_at := _slot_of(uid)
+		if arrived_at != null:
+			arrived_at.modulate.a = 1.0)
+
+
+func _stop_drive(uid: String) -> void:
+	if not _driving.has(uid):
+		return
+	if _driving[uid] != null:
+		_driving[uid].queue_free()
+	_driving.erase(uid)
+	var slot := _slot_of(uid)
+	if slot != null:
+		slot.modulate.a = 1.0
+
+
+## Người mua lái chiếc xe vừa bán từ chỗ đang đỗ ra về.
+func _drive_away(uid: String) -> void:
+	_stop_drive(uid)
+	for grid: GridContainer in [_showroom_grid, _garage_grid]:
+		for slot in grid.get_children():
+			if slot.get_meta("uid", "") == uid and not slot.is_queued_for_deletion():
+				DriveOut.start(_world, slot.get_child(0), get_viewport_rect().size.y * ROAD_Y)
+				return
 
 
 ## Đặt control theo tỉ lệ để co giãn với mọi màn hình (aspect expand).

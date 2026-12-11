@@ -54,6 +54,7 @@ func _run() -> void:
 	Economy.list_car(first.uid)
 	first.next_offer_unix = 0
 	Economy.run_staff()
+	await _shot("03e_gara_ra_san", 0.6)
 	await _popup("showroom", "04_san_xe")
 	await _popup("car_detail", "05_chi_tiet",
 			func(popup: Control) -> void: popup.uid = first.uid)
@@ -161,7 +162,8 @@ func _street(listing: CarInstance) -> void:
 	_expect(car.state == CarInstance.State.IN_SHOWROOM, "xe không ra bãi bán")
 	car.next_offer_unix = 0
 	Economy.run_staff()
-	await _shot("02b_ban_dao")
+	await _shot("02a_xe_chay_vao", 0.7)
+	await _shot("02b_ban_dao", 2.0)
 	await _popup("car_detail", "02c_chi_tiet_dao",
 			func(popup: Control) -> void: popup.uid = car.uid)
 	await _popup("staff", "02d_chua_co_gara")

@@ -48,6 +48,16 @@ func close_top() -> void:
 	tween.tween_callback(popup.queue_free)
 
 
+func has_popup() -> bool:
+	return not _stack.is_empty()
+
+
+## Đóng hết popup để nhìn thấy salon.
+func close_all() -> void:
+	while not _stack.is_empty():
+		close_top()
+
+
 ## Đóng một popup bất kỳ trong ngăn xếp.
 func close(popup: Control) -> void:
 	if popup in _stack:

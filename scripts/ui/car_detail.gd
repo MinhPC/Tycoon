@@ -115,8 +115,9 @@ func _unlist() -> void:
 
 
 func _sell(quick: bool) -> void:
-	# Đóng trước khi bán để popup không dựng lại một chiếc xe không còn.
-	UIManager.close_top()
+	# Đóng trước khi bán để popup không dựng lại một chiếc xe không còn,
+	# và để thấy người mua lái xe ra khỏi salon.
+	UIManager.close_all()
 	if quick:
 		Economy.quick_sell(uid)
 	else:
