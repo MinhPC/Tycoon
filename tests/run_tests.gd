@@ -719,9 +719,36 @@ func _test_automation() -> void:
 	for time in range(now + 20, now + 7200, 10):
 		AutomationSystem.step(data, time, env, work)
 	_check(not work["sold"].is_empty(), "tự trưng bày và bán")
-	_check(work["bought"].size() <= ceili(7200.0 / AutomationSystem.buy_cooldown(data, _balance)),
-			"số xe mua bị giới hạn theo thời gian")
 	_check(data.money >= 0, "không âm tiền")
+
+	var restock := AutomationSystem.buy_cooldown(data, _balance, true)
+	var stocked := _garage_game()
+	stocked.money = 30_000_000_000
+	stocked.manager = true
+	stocked.garage_slots = 6
+	stocked.showroom_slots = 4
+	stocked.staff = {"broker": 1}
+	for i in stocked.showroom_slots:
+		AutomationSystem.step(stocked, now + i * restock, env)
+	_check(stocked.cars.size() == stocked.showroom_slots, "thiếu xe thì mua bù liền")
+	AutomationSystem.step(stocked, now + stocked.showroom_slots * restock, env)
+	_check(stocked.cars.size() == stocked.showroom_slots, "đủ xe thì về nhịp thường")
+	stocked.cars.pop_back()
+	AutomationSystem.step(stocked, now + (stocked.showroom_slots + 1) * restock, env)
+	AutomationSystem.step(stocked, now + (stocked.showroom_slots + 2) * restock, env)
+	_check(stocked.cars.size() == stocked.showroom_slots, "bán bớt thì mua bù sau một nhịp ngắn")
+
+	var away_env := env.duplicate()
+	away_env["away"] = true
+	var gone := _garage_game()
+	gone.money = 30_000_000_000
+	gone.manager = true
+	gone.garage_slots = 6
+	gone.showroom_slots = 4
+	gone.staff = {"broker": 1}
+	AutomationSystem.step(gone, now, away_env)
+	AutomationSystem.step(gone, now + restock, away_env)
+	_check(gone.cars.size() == 1, "vắng mặt không mua bù dồn dập")
 
 	var poor := _garage_game()
 	poor.money = 1000

@@ -129,6 +129,7 @@ Giao tiếp giữa các phần bằng signal qua `EventBus` (vd `money_changed`,
 Cả 5 chặng đã làm. Huy hiệu góc trái trên HUD là danh xưng, bấm để mở màn Lộ trình.
 
 - Quản lý (1,5 tỷ, cấp 10, đủ 3 loại nhân viên): trước đó nhân viên chỉ phụ, không tự làm, và lúc vắng mặt chỉ tính mặt bằng, không tính lương
+- Có quản lý và đang mở game thì salon luôn đủ xe: thiếu xe so với chỗ trưng bày là môi giới mua bù sau `auto.restock_seconds`; lúc vắng mặt vẫn theo `auto.buy_cooldown_seconds`
 - Chỉ gợi ý mở gara khi đủ giá mở cộng vốn mua xe (`garage.reserve`)
 - Chi nhánh (8/20/45 tỷ): lãi theo giờ và bán nhanh kiểu xe hợp khu vực
 - Đại lý xe mới (15 tỷ): tối đa 3 dòng, nhập lô 10 xe

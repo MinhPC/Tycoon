@@ -33,11 +33,18 @@ static func next_budget(data: SaveData, balance: Dictionary) -> float:
 	return float(choices[0])
 
 
+## Số xe đang có (trong gara và trên sàn) chưa đủ phủ kín sàn trưng bày.
+static func short_of_cars(data: SaveData) -> bool:
+	return (MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE)
+			+ MarketSystem.count_in_state(data, CarInstance.State.IN_SHOWROOM)) < data.showroom_slots
+
+
 ## Giây giữa hai lần môi giới mua, cấp cao thì mua dày hơn.
-static func buy_cooldown(data: SaveData, balance: Dictionary) -> int:
+## `restock` = salon đang thiếu xe nên mua bù nhanh.
+static func buy_cooldown(data: SaveData, balance: Dictionary, restock: bool = false) -> int:
 	var cfg: Dictionary = balance["auto"]
 	var level := maxi(1, StaffSystem.level(data, "broker"))
-	return roundi(float(cfg["buy_cooldown_seconds"])
+	return roundi(float(cfg["restock_seconds" if restock else "buy_cooldown_seconds"])
 			/ (1.0 + float(cfg["buy_speedup_per_level"]) * (level - 1)))
 
 
@@ -188,14 +195,18 @@ static func _start_repairs(data: SaveData, now: int, env: Dictionary, report: Di
 ## Chiếc vượt mức chi mà lãi hơn hẳn thì không tự mua, đưa ra hỏi người chơi.
 static func _buy(data: SaveData, now: int, env: Dictionary, report: Dictionary) -> void:
 	var balance: Dictionary = env["balance"]
-	var cooldown := buy_cooldown(data, balance)
+	# Đang chơi mà thiếu xe thì mua bù ngay; vắng mặt giữ nhịp thường để không phình tiền.
+	var restock: bool = not env.get("away", false) and short_of_cars(data)
+	var cooldown := buy_cooldown(data, balance, restock)
 	# Đồng hồ máy bị vặn lùi thì không bắt chờ quá một lượt.
 	data.next_auto_buy_unix = mini(data.next_auto_buy_unix, now + cooldown)
 	if now < data.next_auto_buy_unix:
 		return
 	if MarketSystem.count_in_state(data, CarInstance.State.IN_GARAGE) >= data.garage_slots:
 		return
-	if MarketSystem.is_refresh_due(data, now, balance):
+	# Mua bù thì chợ vơi là làm mới luôn (làm mới vốn miễn phí).
+	if MarketSystem.is_refresh_due(data, now, balance) \
+			or (restock and data.market.size() < int(balance["listing"]["count_min"])):
 		data.market = MarketGenerator.generate(env["models"], data.level, balance, env["year"],
 				env["rng"], StaffSystem.effect(data, env["staff"], "broker"))
 		data.market_refresh_unix = now + int(balance["listing"]["refresh_seconds"])
@@ -244,7 +255,8 @@ static func _buy(data: SaveData, now: int, env: Dictionary, report: Dictionary) 
 		return
 	var price := best.purchase_price
 	if MarketSystem.buy(data, best.uid, balance) == MarketSystem.Result.OK:
-		data.next_auto_buy_unix = now + cooldown
+		# Chiếc này vừa lấp đủ chỗ thì lượt sau về nhịp thường.
+		data.next_auto_buy_unix = now + buy_cooldown(data, balance, restock and short_of_cars(data))
 		report["spent"] += price
 		report["bought"].append(best.uid)
 		report["market_changed"] = true
