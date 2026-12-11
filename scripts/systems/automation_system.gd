@@ -74,6 +74,7 @@ static func step(data: SaveData, now: int, env: Dictionary,
 	report["costs"] += cost
 	report["repaid"] += owed + cost - data.debt
 	report["repaired"].append_array(RepairSystem.finish_due(data, now))
+	_list_marked(data, now, env, report)
 	_serve_customers(data, now, env, report)
 	if active(data, "seller"):
 		_list_ready(data, now, env, report)
@@ -131,6 +132,17 @@ static func _serve_customers(data: SaveData, now: int, env: Dictionary,
 			data.money += price
 			LoanSystem.repay(data, price, env["balance"])
 			report["sold"].append({"uid": uid, "price": price, "xp": xp})
+
+
+## Xe người chơi đã bấm "Sửa hết & lên sàn": xong việc thì lên sàn, sàn đầy thì chờ chỗ.
+## Không cần nhân viên hay quản lý vì đây là lệnh của người chơi.
+static func _list_marked(data: SaveData, now: int, env: Dictionary, report: Dictionary) -> void:
+	for car: CarInstance in data.cars:
+		if not car.auto_list or car.state != CarInstance.State.IN_GARAGE \
+				or not car.repair_part.is_empty():
+			continue
+		if CustomerSystem.list_car(data, car.uid, now, env["balance"]) == CustomerSystem.Result.OK:
+			report["listed"] += 1
 
 
 ## Đưa lên sàn xe đã sửa xong, hoặc xe mà thợ không còn đủ tiền sửa tiếp.

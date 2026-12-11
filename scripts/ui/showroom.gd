@@ -70,9 +70,15 @@ func _add_card(car: CarInstance) -> void:
 	var buttons := UIKit.hbox(column)
 	UIKit.button(buttons, tr("CAR_DETAIL"), func() -> void: UIManager.open(DETAIL_SCENE,
 			func(popup: Control) -> void: popup.uid = car.uid))
+	var reject: Button = null
+	if car.offer > 0:
+		reject = UIKit.button(buttons, tr("CAR_REJECT"),
+				func() -> void: Economy.reject_offer(car.uid))
 	var sell := UIKit.button(buttons, tr("CAR_SELL"),
 			func() -> void: Economy.sell_to_customer(car.uid))
 	sell.disabled = car.offer <= 0
-	if (car.offer > 0 and GuideSystem.tutorial_step(GameState.data) > 0
-			and GuideSystem.next_action(GameState.data, 0) == GuideSystem.Action.SELL):
+	if reject != null and CustomerSystem.is_poor_offer(car, Economy.estimate_value(car),
+			Economy.balance):
+		UIKit.pulse(reject)
+	elif car.offer > 0 and GuideSystem.tutorial_step(GameState.data) > 0:
 		UIKit.pulse(sell)

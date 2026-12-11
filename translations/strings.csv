@@ -110,6 +110,7 @@ HINT_BUY,Ra Chợ xe mua một chiếc
 HINT_REPAIR,Vào Gara sửa xe
 HINT_LIST,Đưa xe lên sàn trưng bày
 HINT_SELL,Có khách trả giá! Bán thôi
+HINT_REJECT,"Khách trả thấp hơn vốn. Từ chối, chờ khách khác"
 HINT_WAIT,Chờ một chút...
 HINT_CLAIM,Nhận thưởng nhiệm vụ
 MAIN_STAFF,"NHÂN
@@ -184,7 +185,8 @@ CAR_LOOKS,Nhìn ngoài đáng giá %s
 CAR_KM,Đã chạy %s km
 CAR_QUICK_CONFIRM,Bấm lần nữa để bán %s
 CAR_LOSS,Lỗ: %s
-GARAGE_REPAIR_ALL,Sửa tất cả · %s · %s
+GARAGE_REPAIR_ALL,Sửa hết & lên sàn · %s · %s
+GARAGE_WILL_LIST,Sửa xong sẽ tự lên sàn (chờ nếu sàn đầy)
 GARAGE_QUEUED,Đang chờ
 STAFF_INFO_MECHANIC,"Sửa nhanh hơn %d%% mỗi cấp. Có quản lý thì tự sửa"
 STAFF_INFO_SELLER,"Giá khách trả cao nhất tăng %d%% mỗi cấp. Có quản lý thì tự bán"

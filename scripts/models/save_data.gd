@@ -1,7 +1,7 @@
 class_name SaveData
 ## Toàn bộ tiến trình của người chơi.
 
-const SCHEMA_VERSION := 9
+const SCHEMA_VERSION := 10
 
 var money: int = 0
 ## Tiền mặt bằng và lương chưa trả được.
@@ -213,6 +213,9 @@ static func migrate(raw: Dictionary) -> Dictionary:
 				# Bản 9: nhân viên chỉ tự làm khi có quản lý. Ai đã thuê người thì giữ nguyên cách chơi.
 				if not d.get("staff", {}).is_empty():
 					d["manager"] = true
+			9:
+				# Bản 10: xe có thể được đánh dấu tự lên sàn sau khi sửa, mặc định không.
+				pass
 		version += 1
 	d["schema_version"] = version
 	return d

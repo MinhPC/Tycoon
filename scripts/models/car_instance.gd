@@ -35,6 +35,8 @@ var next_offer_unix: int = 0
 var wash_shown: bool = false
 ## Người chơi tự cất về gara: nhân viên không tự đưa lên sàn lại.
 var hold: bool = false
+## Sửa xong hết thì tự đưa lên sàn (nút "Sửa hết & lên sàn").
+var auto_list: bool = false
 
 
 func to_dict() -> Dictionary:
@@ -48,7 +50,7 @@ func to_dict() -> Dictionary:
 		"repair_start_unix": repair_start_unix, "repair_end_unix": repair_end_unix,
 		"repair_queue": repair_queue.duplicate(true),
 		"offer": offer, "next_offer_unix": next_offer_unix, "wash_shown": wash_shown,
-		"hold": hold,
+		"hold": hold, "auto_list": auto_list,
 	}
 
 
@@ -81,6 +83,7 @@ static func from_dict(d: Dictionary) -> CarInstance:
 	# Save cũ chưa có khoá này: xe được rửa ở lần mở gara kế tiếp.
 	car.wash_shown = bool(d.get("wash_shown", false))
 	car.hold = bool(d.get("hold", false))
+	car.auto_list = bool(d.get("auto_list", false))
 	return car
 
 

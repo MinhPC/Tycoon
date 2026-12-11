@@ -30,7 +30,7 @@
 	],
 	"repair": {
 		"cost_ratio": 0.7,
-		"speed_per_second": 120000,
+		"speed_per_second": 240000,
 		"min_seconds": 5,
 		"seconds_per_gem": 600
 	},
@@ -40,7 +40,9 @@
 		"interval_cut_per_sale": 0.01,
 		"offer_min": 0.82,
 		"offer_max": 1.12,
-		"quick_sell_ratio": 0.55
+		"quick_sell_ratio": 0.55,
+		"first_sale_min_margin": 1.05,
+		"worth_waiting_ratio": 1.05
 	},
 	"xp": {"price_per_point": 5000000, "profit_per_point": 1000000, "per_repair": 5},
 	"level": {"max": 50, "xp_base": 100, "xp_growth": 1.22, "gems_per_level": 2},
@@ -57,7 +59,7 @@
 	"start": {"money": 300000000, "gems": 20, "garage_slots": 0, "showroom_slots": 2},
 	"garage": {"open_cost": 700000000, "open_slots": 2, "reserve": 150000000},
 	"free_reward": {"gems": 5, "cooldown_seconds": 14400},
-	"manager": {"cost": 3000000000, "level": 10, "staff_types": 3, "salary": 30000000,
+	"manager": {"cost": 1500000000, "level": 10, "staff_types": 3, "salary": 30000000,
 		"upgrade_money_ratio": 3, "snooze_seconds": 3600},
 	"branches": [
 		{"id": "downtown", "cost": 8000000000, "per_hour": 1000000000, "bodies": ["hatch", "sedan"]},

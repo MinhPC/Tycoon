@@ -20,6 +20,7 @@ const ACTION_BUTTONS := {
 	GuideSystem.Action.REPAIR: "MAIN_GARAGE",
 	GuideSystem.Action.LIST: "MAIN_GARAGE",
 	GuideSystem.Action.SELL: "MAIN_SHOWROOM",
+	GuideSystem.Action.REJECT: "MAIN_SHOWROOM",
 	GuideSystem.Action.CLAIM: "MAIN_QUESTS",
 	GuideSystem.Action.OPEN_GARAGE: "MAIN_GARAGE",
 	GuideSystem.Action.BORROW: "LOAN",
@@ -177,7 +178,8 @@ func _add_hint() -> void:
 func _refresh_guide() -> void:
 	var data := GameState.data
 	var action := GuideSystem.next_action(data, Economy.claimable_quests(),
-			ProgressionSystem.garage_ready_money(Economy.balance), Economy.can_borrow())
+			ProgressionSystem.garage_ready_money(Economy.balance), Economy.can_borrow(),
+			Economy.poor_offers())
 	_loan.visible = Economy.can_borrow()
 	_loan.text = tr("MAIN_LOAN") % MoneyFormat.short(int(Economy.balance["loan"]["amount"]))
 	var step := GuideSystem.tutorial_step(data)

@@ -186,13 +186,14 @@ func repair_all_quote(car: CarInstance) -> Dictionary:
 			_repair_speed_bonus())
 
 
-func start_repair_all(uid: String) -> RepairSystem.Result:
+func start_repair_all(uid: String, then_list: bool = false) -> RepairSystem.Result:
 	var car := RepairSystem.find_car(GameState.data, uid)
 	if car == null:
 		return RepairSystem.Result.NOT_FOUND
 	var result := RepairSystem.start_all(GameState.data, uid, model_of(car).base_price,
 			now_unix(), current_year(), balance, _repair_speed_bonus())
 	if result == RepairSystem.Result.OK:
+		car.auto_list = then_list
 		SaveManager.save_game()
 		EventBus.money_changed.emit(GameState.data.money)
 		EventBus.cars_changed.emit()
@@ -266,6 +267,15 @@ func _after_car_move(result: CustomerSystem.Result) -> CustomerSystem.Result:
 
 func quick_sell_price(car: CarInstance) -> int:
 	return CustomerSystem.quick_price(estimate_value(car), balance)
+
+
+## uid các xe đang bị trả giá lỗ mà vẫn đáng chờ khách khác.
+func poor_offers() -> Array:
+	var uids: Array = []
+	for car: CarInstance in GameState.data.cars:
+		if CustomerSystem.is_poor_offer(car, estimate_value(car), balance):
+			uids.append(car.uid)
+	return uids
 
 
 ## Bán cho khách đang trả giá.

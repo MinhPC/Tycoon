@@ -33,6 +33,8 @@ func _init() -> void:
 	_test_quests()
 	_test_offline()
 	_test_guide()
+	_test_first_sale_and_poor_offer()
+	_test_repair_then_list()
 	_test_staff()
 	_test_automation()
 	_test_costs()
@@ -403,7 +405,7 @@ func _test_repair() -> void:
 	var car := _owned_car(data)
 	var price := 350_000_000
 	var offer := RepairSystem.quote(car, price, "engine", 2026, _balance)
-	_check(offer["cost"] == 31_850_000 and offer["seconds"] == 266, "báo giá sửa máy")
+	_check(offer["cost"] == 31_850_000 and offer["seconds"] == 133, "báo giá sửa máy")
 	_check(RepairSystem.quote(car, 1_000_000, "tires", 2026, _balance)["seconds"] == 5,
 			"thời gian tối thiểu")
 
@@ -413,14 +415,14 @@ func _test_repair() -> void:
 	_check(data.money == money - 31_850_000 and car.repair_spent == 31_850_000, "trừ tiền sửa")
 	_check(RepairSystem.start(data, "g1", price, "body", 1000, 2026, _balance)
 			== RepairSystem.Result.BUSY, "mỗi lúc một hạng mục")
-	_check(RepairSystem.finish_due(data, 1265).is_empty(), "chưa xong")
+	_check(RepairSystem.finish_due(data, 1132).is_empty(), "chưa xong")
 	var loaded := SaveData.from_dict(
 			JSON.parse_string(JSON.stringify(data.to_dict())), _balance)
 	_check(loaded.cars[0].to_dict() == car.to_dict(), "lưu được việc đang sửa")
 	var washed := CarInstance.from_dict({"wash_shown": true})
 	_check(CarInstance.from_dict(washed.to_dict()).wash_shown
 			and not CarInstance.from_dict({}).wash_shown, "lưu cờ đã rửa xe, save cũ coi như chưa rửa")
-	_check(RepairSystem.finish_due(data, 1266).size() == 1, "đến giờ thì xong")
+	_check(RepairSystem.finish_due(data, 1133).size() == 1, "đến giờ thì xong")
 	_check(car.engine == 1.0 and car.repair_part.is_empty(), "máy lên 100%")
 	_check(car.as_bought().engine == 0.5 and car.engine == 1.0, "giữ chỉ số trước sửa")
 	_check(RepairSystem.start(data, "g1", price, "engine", 2000, 2026, _balance)
@@ -594,6 +596,52 @@ func _test_offline() -> void:
 	_check(OfflineCalc.away_seconds(1000, 1_000_000, _balance) == 28800, "tối đa 8 giờ")
 
 
+func _test_first_sale_and_poor_offer() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var data := _garage_game()
+	var car := _showroom_car(data, "f1")
+	car.state = CarInstance.State.IN_SHOWROOM
+	car.purchase_price = 200_000_000
+	car.next_offer_unix = 0
+	CustomerSystem.tick(data, {"f1": 100_000_000}, 1000, _balance, rng)
+	_check(car.offer == 210_000_000, "khách đầu tiên trả có lãi")
+	data.add_stat("sold")
+	car.next_offer_unix = 0
+	CustomerSystem.tick(data, {"f1": 100_000_000}, 2000, _balance, rng)
+	_check(car.offer < car.capital(), "sau đó trả theo thị trường")
+	car.offer = 190_000_000
+	_check(CustomerSystem.is_poor_offer(car, 200_000_000, _balance), "giá lỗ, nên chờ")
+	_check(not CustomerSystem.is_poor_offer(car, 150_000_000, _balance), "hết hy vọng có lãi")
+	_check(GuideSystem.next_action(data, 0, 0, false, ["f1"]) == GuideSystem.Action.REJECT,
+			"gợi ý từ chối")
+	_check(GuideSystem.next_action(data, 0) == GuideSystem.Action.SELL, "giá ổn thì bán")
+
+
+func _test_repair_then_list() -> void:
+	var data := _garage_game()
+	var car := _showroom_car(data, "a1")
+	car.state = CarInstance.State.IN_GARAGE
+	car.engine = 0.5
+	var price := 350_000_000
+	_check(RepairSystem.start_all(data, "a1", price, 1000, 2026, _balance)
+			== RepairSystem.Result.OK, "bắt đầu sửa hết")
+	car.auto_list = true
+	var env := {"models": CarCatalog.load_models(), "balance": _balance,
+			"staff": DataLoader.load_json("res://data/staff.json"), "year": 2026,
+			"rng": RandomNumberGenerator.new()}
+	car.model_id = "vios"
+	AutomationSystem.step(data, 1001, env)
+	_check(car.state == CarInstance.State.IN_GARAGE, "đang sửa thì chưa lên sàn")
+	var slots := data.showroom_slots
+	data.showroom_slots = 0
+	AutomationSystem.step(data, 100_000, env)
+	_check(car.state == CarInstance.State.IN_GARAGE and car.auto_list, "sàn đầy thì chờ")
+	data.showroom_slots = slots
+	AutomationSystem.step(data, 100_001, env)
+	_check(car.state == CarInstance.State.IN_SHOWROOM and not car.auto_list, "sửa xong lên sàn")
+
+
 func _test_guide() -> void:
 	var data := _garage_game()
 	_check(GuideSystem.tutorial_step(data) == 1
@@ -627,7 +675,7 @@ func _test_staff() -> void:
 	_check(StaffSystem.hire_cost(data, config, "mechanic") == 176_000_000, "giá nâng cấp")
 	_check(is_equal_approx(StaffSystem.effect(data, config, "mechanic"), 0.3), "hiệu quả")
 	var car := _car(0.5)
-	_check(RepairSystem.quote(car, 350_000_000, "engine", 2026, _balance, 0.3)["seconds"] == 205,
+	_check(RepairSystem.quote(car, 350_000_000, "engine", 2026, _balance, 0.3)["seconds"] == 103,
 			"thợ máy sửa nhanh hơn")
 	_check(StaffSystem.auto_sell_ratio(data, config) == 0.0, "chưa có người bán")
 	data.staff = {"washer": 2, "seller": 3.0}

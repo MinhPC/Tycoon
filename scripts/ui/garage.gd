@@ -50,7 +50,8 @@ func _rebuild() -> void:
 		_list.remove_child(child)
 		child.queue_free()
 	for car: CarInstance in GameState.data.cars:
-		if car.state != CarInstance.State.IN_GARAGE:
+		# Xe vừa sửa xong đã tự lên sàn vẫn giữ thẻ lại cho hết cảnh "đã xong".
+		if car.state != CarInstance.State.IN_GARAGE and not _just_done.has(car.uid):
 			continue
 		var card := CARD_SCENE.instantiate()
 		card.setup(car, _just_done.get(car.uid, ""))
@@ -72,7 +73,7 @@ func _rebuild() -> void:
 func _on_repair_all(uid: String) -> void:
 	_just_done.erase(uid)
 	Economy.mark_washed(uid)
-	var result := Economy.start_repair_all(uid)
+	var result := Economy.start_repair_all(uid, true)
 	if result == RepairSystem.Result.NO_MONEY:
 		UIManager.toast(tr("MSG_NO_MONEY"))
 	elif result == RepairSystem.Result.OK:

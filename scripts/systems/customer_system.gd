@@ -14,6 +14,7 @@ static func list_car(data: SaveData, uid: String, now: int, balance: Dictionary)
 		return Result.NO_SLOT
 	car.state = CarInstance.State.IN_SHOWROOM
 	car.hold = false
+	car.auto_list = false
 	car.offer = 0
 	car.next_offer_unix = now + interval(data, balance)
 	return Result.OK
@@ -27,6 +28,7 @@ static func unlist(data: SaveData, uid: String) -> Result:
 		return Result.NO_SLOT
 	car.state = CarInstance.State.IN_GARAGE
 	car.hold = true
+	car.auto_list = false
 	car.offer = 0
 	car.next_offer_unix = 0
 	return Result.OK
@@ -75,9 +77,20 @@ static func tick(data: SaveData, values: Dictionary, now: int, balance: Dictiona
 		car.next_offer_unix = mini(car.next_offer_unix, now + longest)
 		if now >= car.next_offer_unix:
 			car.offer = make_offer(values[car.uid], balance, rng, bonus)
+			# Chưa bán được chiếc nào thì khách phải trả có lãi, để người mới không bị lỗ ngay.
+			if data.stat("sold") == 0:
+				car.offer = maxi(car.offer, roundi(car.capital()
+						* float(balance["customer"]["first_sale_min_margin"])))
 			car.next_offer_unix = now + wait
 			arrived.append(car.uid)
 	return arrived
+
+
+## Giá đang lỗ, nhưng vốn còn gần giá thị trường nên chờ khách khác vẫn có cơ hội có lãi.
+static func is_poor_offer(car: CarInstance, value: int, balance: Dictionary) -> bool:
+	return (car.state == CarInstance.State.IN_SHOWROOM and car.offer > 0
+			and car.offer < car.capital()
+			and car.capital() <= value * float(balance["customer"]["worth_waiting_ratio"]))
 
 
 static func quick_price(value: int, balance: Dictionary) -> int:

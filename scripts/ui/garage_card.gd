@@ -47,6 +47,10 @@ func _ready() -> void:
 			MoneyFormat.short(car.purchase_price + car.repair_spent),
 			MoneyFormat.short(car.purchase_price), MoneyFormat.short(car.repair_spent)], 30)
 	_add_label(column, tr("GARAGE_VALUE") % MoneyFormat.short(Economy.estimate_value(car)), 36)
+	# Đã lên sàn: thẻ chỉ còn lại để chiếu cảnh "đã xong".
+	if car.state != CarInstance.State.IN_GARAGE:
+		_add_label(column, tr("MSG_LISTED"), 36)
+		return
 	if car.repair_part.is_empty():
 		_add_repair_all(column)
 	for part: String in Economy.balance["condition_weights"]:
@@ -55,6 +59,8 @@ func _ready() -> void:
 		_rush_button = _make_button("", func() -> void: rush_requested.emit(car.uid))
 		column.add_child(_rush_button)
 		tick()
+	if car.auto_list:
+		_add_label(column, tr("GARAGE_WILL_LIST"), 30)
 	var actions := UIKit.hbox(column)
 	UIKit.button(actions, tr("CAR_DETAIL"), func() -> void: detail_requested.emit(car.uid), 90)
 	var list_button := UIKit.button(actions, tr("CAR_LIST"),
@@ -77,11 +83,14 @@ func tick() -> void:
 
 func _add_repair_all(column: VBoxContainer) -> void:
 	var total := Economy.repair_all_quote(car)
-	if total["jobs"].size() < 2:
+	if total["jobs"].is_empty():
 		return
-	column.add_child(_make_button(tr("GARAGE_REPAIR_ALL") % [
+	var button := _make_button(tr("GARAGE_REPAIR_ALL") % [
 			MoneyFormat.short(total["cost"]), MoneyFormat.duration(total["seconds"])],
-			func() -> void: repair_all_requested.emit(car.uid)))
+			func() -> void: repair_all_requested.emit(car.uid))
+	column.add_child(button)
+	if GuideSystem.tutorial_step(GameState.data) == 2:
+		UIKit.pulse(button)
 
 
 func _add_before_after(column: VBoxContainer, model: CarModel) -> void:
@@ -152,9 +161,6 @@ func _add_part_row(column: VBoxContainer, part: String) -> void:
 		button.add_theme_font_size_override("font_size", 30)
 		button.disabled = not car.repair_part.is_empty()
 		row.add_child(button)
-		if not button.disabled and GuideSystem.tutorial_step(GameState.data) == 2 \
-				and part == "engine":
-			UIKit.pulse(button)
 
 
 func _make_button(text: String, on_pressed: Callable) -> Button:
